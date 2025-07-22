@@ -35,7 +35,8 @@ import { TransactionHistoryModule } from './modules/transaction-history/transact
     CallsModule,
     BatchCallsModule,
     ScheduleModule.forRoot(),
-    JobsModule,
+    // TODO: Uncomment when JobsModule is ready
+    // JobsModule,
     BillingModule,
     PaymentsModule,
     AgentsModule,
