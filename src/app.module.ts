@@ -17,6 +17,7 @@ import { CampaignCallsModule } from './modules/campaign-calls/campaign-calls.mod
 import { WebhookModule } from './modules/webhook/webhook.module';
 import { BalanceModule } from './modules/balance/balance.module';
 import { TransactionHistoryModule } from './modules/transaction-history/transaction-history.module';
+import { RetellModule } from './modules/retell/retell.module';
 
 @Module({
   imports: [
@@ -35,8 +36,7 @@ import { TransactionHistoryModule } from './modules/transaction-history/transact
     CallsModule,
     BatchCallsModule,
     ScheduleModule.forRoot(),
-    // TODO: Uncomment when JobsModule is ready
-    // JobsModule,
+    JobsModule,
     BillingModule,
     PaymentsModule,
     AgentsModule,
@@ -45,6 +45,7 @@ import { TransactionHistoryModule } from './modules/transaction-history/transact
     WebhookModule,
     BalanceModule,
     TransactionHistoryModule,
+    RetellModule,
   ],
   controllers: [AppController],
   providers: [AppService],

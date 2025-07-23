@@ -13,7 +13,7 @@ export const campaignSchema = new mongoose.Schema(
     status: {
       type: String,
       enum: ['draft', 'active', 'paused', 'completed'],
-      default: 'draft',
+      default: 'active',
     },
     description: { type: String, required: false },
   },

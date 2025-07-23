@@ -52,13 +52,11 @@ export class CampaignCallsService {
     campaignId: mongoose.Types.ObjectId,
     apiKey: string,
   ): Promise<{ processed: number; errors: number; results: any[] }> {
-    // Buscar la campaign para obtener agentId y fromNumber
     const campaign = await this.campaignsService.findById(campaignId);
     if (!campaign) {
       throw new Error('Campaign not found');
     }
 
-    // Obtener contactos pendientes
     const pendingCalls = await this.campaignCallModel
       .find({ campaignId, status: 'pending' })
       .exec();
@@ -69,12 +67,10 @@ export class CampaignCallsService {
 
     for (const call of pendingCalls) {
       try {
-        // Marcar como 'working'
         await this.campaignCallModel.findByIdAndUpdate(call._id, {
           status: 'working',
         });
 
-        // Crear llamada en Retell AI usando datos de la campaign
         const retellResponse = await this.retellService.createPhoneCall(
           apiKey,
           {
@@ -92,7 +88,6 @@ export class CampaignCallsService {
           },
         );
 
-        // Actualizar con datos de Retell AI
         await this.campaignCallModel.findByIdAndUpdate(call._id, {
           status: 'done',
           callId: retellResponse.call_id,
@@ -108,7 +103,6 @@ export class CampaignCallsService {
 
         processed++;
       } catch (error: any) {
-        // Marcar como 'failed'
         await this.campaignCallModel.findByIdAndUpdate(call._id, {
           status: 'failed',
         });
