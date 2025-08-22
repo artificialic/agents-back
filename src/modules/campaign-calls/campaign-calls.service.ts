@@ -9,7 +9,7 @@ import { CampaignsService } from '../campaigns/campaigns.service';
 
 export interface ContactData {
   toNumber: string;
-  fullName: string;
+  dynamicVariables?: object;
 }
 
 export interface AddContactsRequest {
@@ -32,7 +32,7 @@ export class CampaignCallsService {
     const callsToCreate = contactsData.map((contact) => ({
       campaignId,
       toNumber: contact.toNumber,
-      fullName: contact.fullName,
+      dynamicVariables: contact.dynamicVariables,
       status: 'pending' as const,
     }));
 
@@ -82,9 +82,7 @@ export class CampaignCallsService {
               campaignId: campaignId.toString(),
               callId: call._id.toString(),
             },
-            retell_llm_dynamic_variables: {
-              customer_name: call.fullName,
-            },
+            retell_llm_dynamic_variables: call.dynamicVariables,
           },
         );
 
