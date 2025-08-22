@@ -18,6 +18,7 @@ import { WebhookModule } from './modules/webhook/webhook.module';
 import { BalanceModule } from './modules/balance/balance.module';
 import { TransactionHistoryModule } from './modules/transaction-history/transaction-history.module';
 import { RetellModule } from './modules/retell/retell.module';
+import { TemplatesModule } from './modules/templates/templates.module';
 
 @Module({
   imports: [
@@ -46,6 +47,7 @@ import { RetellModule } from './modules/retell/retell.module';
     BalanceModule,
     TransactionHistoryModule,
     RetellModule,
+    TemplatesModule
   ],
   controllers: [AppController],
   providers: [AppService],
