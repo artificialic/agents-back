@@ -68,4 +68,27 @@ export class TransactionHistoryService {
   async findByReference(reference: string): Promise<TransactionHistory | null> {
     return this.transactionHistoryModel.findOne({ reference }).exec();
   }
+
+  async sumCompletedTransactionsByUser(
+    userId: mongoose.Types.ObjectId,
+  ): Promise<number> {
+    const result = await this.transactionHistoryModel
+      .aggregate([
+        {
+          $match: {
+            userId: userId,
+            status: 'completed',
+          },
+        },
+        {
+          $group: {
+            _id: null,
+            totalSum: { $sum: '$amountUSD' },
+          },
+        },
+      ])
+      .exec();
+
+    return result.length > 0 ? result[0].totalSum : 0;
+  }
 }

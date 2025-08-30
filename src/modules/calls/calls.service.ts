@@ -12,7 +12,6 @@ export class CallsService {
   ): Promise<ListCallsResponse> {
     const defaultFilters: ListCallsRequest = {
       sort_order: 'descending',
-      limit: 50,
       ...filters,
     };
 

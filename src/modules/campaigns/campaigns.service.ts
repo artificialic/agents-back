@@ -39,4 +39,8 @@ export class CampaignsService {
   ): Promise<Campaign | null> {
     return this.campaignModel.findById(campaignId).exec();
   }
+
+  async countByUser(owner: mongoose.Types.ObjectId): Promise<number> {
+    return this.campaignModel.countDocuments({ owner }).exec();
+  }
 }

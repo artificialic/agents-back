@@ -118,4 +118,17 @@ export class CampaignCallsService {
 
     return { processed, errors, results };
   }
+
+  async countByOwner(owner: mongoose.Types.ObjectId): Promise<number> {
+    const campaigns = await this.campaignsService.findByUser(owner);
+    const campaignIds = campaigns.map(
+      (campaign) => new mongoose.Types.ObjectId(campaign._id),
+    );
+
+    return this.campaignCallModel
+      .countDocuments({
+        campaignId: { $in: campaignIds },
+      })
+      .exec();
+  }
 }

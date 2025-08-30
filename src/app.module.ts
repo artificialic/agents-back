@@ -11,7 +11,6 @@ import { JobsModule } from './modules/jobs/jobs.module';
 import { BillingModule } from './modules/billing/billing.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { BatchCallsModule } from './modules/batch-calls/batch-call.module';
-import { AgentsModule } from './modules/agents/agents.module';
 import { CampaignsModule } from './modules/campaigns/campaigns.module';
 import { CampaignCallsModule } from './modules/campaign-calls/campaign-calls.module';
 import { WebhookModule } from './modules/webhook/webhook.module';
@@ -19,6 +18,7 @@ import { BalanceModule } from './modules/balance/balance.module';
 import { TransactionHistoryModule } from './modules/transaction-history/transaction-history.module';
 import { RetellModule } from './modules/retell/retell.module';
 import { TemplatesModule } from './modules/templates/templates.module';
+import { DashboardModule } from './modules/dashboard/dashboard.module';
 
 @Module({
   imports: [
@@ -40,14 +40,14 @@ import { TemplatesModule } from './modules/templates/templates.module';
     JobsModule,
     BillingModule,
     PaymentsModule,
-    AgentsModule,
     CampaignsModule,
     CampaignCallsModule,
     WebhookModule,
     BalanceModule,
     TransactionHistoryModule,
     RetellModule,
-    TemplatesModule
+    TemplatesModule,
+    DashboardModule,
   ],
   controllers: [AppController],
   providers: [AppService],
