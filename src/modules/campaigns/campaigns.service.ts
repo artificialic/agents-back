@@ -12,6 +12,14 @@ export interface CreateCampaignRequest {
   description?: string;
 }
 
+export interface UpdateCampaignRequest {
+  name?: string;
+  agentId?: string;
+  fromNumber?: string;
+  description?: string;
+  status?: 'draft' | 'active' | 'paused' | 'completed';
+}
+
 @Injectable()
 export class CampaignsService {
   constructor(
@@ -38,6 +46,16 @@ export class CampaignsService {
     campaignId: mongoose.Types.ObjectId,
   ): Promise<Campaign | null> {
     return this.campaignModel.findById(campaignId).exec();
+  }
+
+  async update(
+    campaignId: mongoose.Types.ObjectId,
+    owner: mongoose.Types.ObjectId,
+    updateData: UpdateCampaignRequest,
+  ): Promise<Campaign | null> {
+    return this.campaignModel
+      .findOneAndUpdate({ _id: campaignId, owner }, updateData, { new: true })
+      .exec();
   }
 
   async countByUser(owner: mongoose.Types.ObjectId): Promise<number> {

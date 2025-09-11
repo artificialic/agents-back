@@ -28,12 +28,56 @@ export interface DeductResponse {
 export class BalanceService {
   constructor(private readonly usersService: UsersService) {}
 
-  async getBalance(userId: string): Promise<BalanceResponse> {
+  private validateAmount(amount: number): void {
+    if (amount <= 0) {
+      throw new HttpException(
+        'Amount must be greater than 0',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    if (isNaN(amount) || !isFinite(amount)) {
+      throw new HttpException(
+        'Amount must be a valid number',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
+  private async findAndValidateUser(userId: string) {
     const user = await this.usersService.findById(userId);
 
     if (!user) {
       throw new HttpException('User not found', HttpStatus.NOT_FOUND);
     }
+
+    return user;
+  }
+
+  private async updateUserBalance(userId: string, newBalance: number) {
+    if (isNaN(newBalance) || !isFinite(newBalance)) {
+      throw new HttpException(
+        'Invalid balance calculation',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+
+    const updatedUser = await this.usersService.updateClient(userId, {
+      balance: newBalance,
+    });
+
+    if (!updatedUser) {
+      throw new HttpException(
+        'Failed to update balance',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+
+    return updatedUser;
+  }
+
+  async getBalance(userId: string): Promise<BalanceResponse> {
+    const user = await this.findAndValidateUser(userId);
 
     return {
       balance: user.balance || 0,
@@ -45,46 +89,13 @@ export class BalanceService {
     userId: string,
     amount: number,
   ): Promise<RechargeResponse> {
-    if (amount <= 0) {
-      throw new HttpException(
-        'Amount must be greater than 0',
-        HttpStatus.BAD_REQUEST,
-      );
-    }
-
-    if (isNaN(amount) || !isFinite(amount)) {
-      throw new HttpException(
-        'Amount must be a valid number',
-        HttpStatus.BAD_REQUEST,
-      );
-    }
-
-    const user = await this.usersService.findById(userId);
-
-    if (!user) {
-      throw new HttpException('User not found', HttpStatus.NOT_FOUND);
-    }
+    this.validateAmount(amount);
+    const user = await this.findAndValidateUser(userId);
 
     const previousBalance = user.balance || 0;
     const newBalance = previousBalance + amount;
 
-    if (isNaN(newBalance) || !isFinite(newBalance)) {
-      throw new HttpException(
-        'Invalid balance calculation',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
-
-    const updatedUser = await this.usersService.updateClient(user._id, {
-      balance: newBalance,
-    });
-
-    if (!updatedUser) {
-      throw new HttpException(
-        'Failed to update balance',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
+    await this.updateUserBalance(user._id, newBalance);
 
     return {
       success: true,
@@ -95,25 +106,8 @@ export class BalanceService {
   }
 
   async deductBalance(userId: string, amount: number): Promise<DeductResponse> {
-    if (amount <= 0) {
-      throw new HttpException(
-        'Amount must be greater than 0',
-        HttpStatus.BAD_REQUEST,
-      );
-    }
-
-    if (isNaN(amount) || !isFinite(amount)) {
-      throw new HttpException(
-        'Amount must be a valid number',
-        HttpStatus.BAD_REQUEST,
-      );
-    }
-
-    const user = await this.usersService.findById(userId);
-
-    if (!user) {
-      throw new HttpException('User not found', HttpStatus.NOT_FOUND);
-    }
+    this.validateAmount(amount);
+    const user = await this.findAndValidateUser(userId);
 
     const previousBalance = user.balance || 0;
 
@@ -123,23 +117,7 @@ export class BalanceService {
 
     const newBalance = previousBalance - amount;
 
-    if (isNaN(newBalance) || !isFinite(newBalance)) {
-      throw new HttpException(
-        'Invalid balance calculation',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
-
-    const updatedUser = await this.usersService.updateClient(user._id, {
-      balance: newBalance,
-    });
-
-    if (!updatedUser) {
-      throw new HttpException(
-        'Failed to update balance',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
+    await this.updateUserBalance(user._id, newBalance);
 
     return {
       success: true,

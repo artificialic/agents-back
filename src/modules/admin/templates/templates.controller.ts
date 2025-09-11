@@ -11,7 +11,7 @@ import {
 } from '@nestjs/common';
 import * as mongoose from 'mongoose';
 import { TemplatesService, CreateTemplateRequest } from './templates.service';
-import { AuthGuard } from '../auth/auth.guard';
+import { AuthGuard } from '../../auth/auth.guard';
 
 @Controller('templates')
 @UseGuards(AuthGuard)

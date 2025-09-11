@@ -2,12 +2,19 @@ import {
   Controller,
   Get,
   Post,
+  Put,
   Body,
+  Param,
   UseGuards,
   Request,
+  NotFoundException,
 } from '@nestjs/common';
 import * as mongoose from 'mongoose';
-import { CampaignsService, CreateCampaignRequest } from './campaigns.service';
+import {
+  CampaignsService,
+  CreateCampaignRequest,
+  UpdateCampaignRequest,
+} from './campaigns.service';
 import { AuthGuard } from '../auth/auth.guard';
 
 @Controller('campaigns')
@@ -29,5 +36,29 @@ export class CampaignsController {
   async findByUser(@Request() req: any) {
     const ownerId = this.getOwnerIdFromRequest(req);
     return await this.campaignsService.findByUser(ownerId);
+  }
+
+  @Put(':id')
+  async update(
+    @Request() req: any,
+    @Param('id') id: string,
+    @Body() body: UpdateCampaignRequest,
+  ) {
+    const ownerId = this.getOwnerIdFromRequest(req);
+    const campaignId = new mongoose.Types.ObjectId(id);
+
+    const updatedCampaign = await this.campaignsService.update(
+      campaignId,
+      ownerId,
+      body,
+    );
+
+    if (!updatedCampaign) {
+      throw new NotFoundException(
+        'Campaign not found or you do not have permission to edit it',
+      );
+    }
+
+    return updatedCampaign;
   }
 }

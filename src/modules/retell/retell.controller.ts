@@ -1,13 +1,15 @@
 import {
   Controller,
   Get,
+  Post,
+  Body,
   UseGuards,
   Request,
   HttpStatus,
   HttpCode,
   Param,
 } from '@nestjs/common';
-import { RetellApiService } from './retell-api.service';
+import { RetellApiService, ListCallsRequest } from './retell-api.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { Request as ExpressRequest } from 'express';
 
@@ -35,5 +37,17 @@ export class RetellController {
   @Get('agents')
   async getAgents(@Request() req: RequestWithApiKey) {
     return await this.retellApiService.getAgents(req.apiKey);
+  }
+
+  @Post('calls')
+  @HttpCode(HttpStatus.OK)
+  async listCalls(@Request() req: any, @Body() body: ListCallsRequest) {
+    return await this.retellApiService.listCalls(req?.apiKey, body);
+  }
+
+  @Get('concurrency')
+  @HttpCode(HttpStatus.OK)
+  async getConcurrency(@Request() req: any) {
+    return await this.retellApiService.getConcurrency(req?.apiKey);
   }
 }

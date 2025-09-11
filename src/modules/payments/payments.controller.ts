@@ -1,5 +1,6 @@
 import {
   Controller,
+  Get,
   Post,
   Body,
   UseGuards,
@@ -8,9 +9,9 @@ import {
   HttpException,
 } from '@nestjs/common';
 import { PaymentsService } from './payments.service';
+import { BalanceService, RechargeRequest } from './balance.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { UsersService } from '../users/users.service';
-import { BalanceService } from '../balance/balance.service';
 import { TransactionHistoryService } from '../transaction-history/transaction-history.service';
 import { generateHash } from './hash.util';
 import { Types } from 'mongoose';
@@ -36,6 +37,27 @@ export class PaymentsController {
     private readonly balanceService: BalanceService,
     private readonly transactionHistoryService: TransactionHistoryService,
   ) {}
+
+  @UseGuards(AuthGuard)
+  @Get('balance')
+  async getBalance(@Request() req: any) {
+    return await this.balanceService.getBalance(req.user.sub);
+  }
+
+  @UseGuards(AuthGuard)
+  @Post('balance/recharge')
+  async rechargeBalance(@Request() req: any, @Body() body: RechargeRequest) {
+    const amount = Number(body.amount);
+
+    if (isNaN(amount) || !isFinite(amount)) {
+      throw new HttpException(
+        'Amount must be a valid number',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    return await this.balanceService.rechargeBalance(req.user.sub, amount);
+  }
 
   @UseGuards(AuthGuard)
   @Post('payment-source')

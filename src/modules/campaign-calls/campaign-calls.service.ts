@@ -51,6 +51,7 @@ export class CampaignCallsService {
   async processCallsForCampaign(
     campaignId: mongoose.Types.ObjectId,
     apiKey: string,
+    userId?: mongoose.Types.ObjectId,
   ): Promise<{ processed: number; errors: number; results: any[] }> {
     const campaign = await this.campaignsService.findById(campaignId);
     if (!campaign) {
@@ -81,6 +82,7 @@ export class CampaignCallsService {
             metadata: {
               campaignId: campaignId.toString(),
               callId: call._id.toString(),
+              userId: userId ? userId.toString() : undefined,
             },
             retell_llm_dynamic_variables: call.dynamicVariables,
           },
@@ -117,6 +119,18 @@ export class CampaignCallsService {
     }
 
     return { processed, errors, results };
+  }
+
+  async updateCallCostAndStatus(
+    callId: mongoose.Types.ObjectId,
+    cost: number,
+    status: 'done' | 'failed',
+  ): Promise<CampaignCall | null> {
+    return this.campaignCallModel.findByIdAndUpdate(
+      callId,
+      { cost, status, processedAt: new Date() },
+      { new: true },
+    );
   }
 
   async countByOwner(owner: mongoose.Types.ObjectId): Promise<number> {

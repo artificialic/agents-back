@@ -5,19 +5,16 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { UsersModule } from './modules/users/users.module';
 import { AuthModule } from './modules/auth/auth.module';
-import { CallsModule } from './modules/calls/calls.module';
 import { ScheduleModule } from '@nestjs/schedule';
 import { JobsModule } from './modules/jobs/jobs.module';
 import { BillingModule } from './modules/billing/billing.module';
 import { PaymentsModule } from './modules/payments/payments.module';
-import { BatchCallsModule } from './modules/batch-calls/batch-call.module';
 import { CampaignsModule } from './modules/campaigns/campaigns.module';
 import { CampaignCallsModule } from './modules/campaign-calls/campaign-calls.module';
 import { WebhookModule } from './modules/webhook/webhook.module';
-import { BalanceModule } from './modules/balance/balance.module';
 import { TransactionHistoryModule } from './modules/transaction-history/transaction-history.module';
 import { RetellModule } from './modules/retell/retell.module';
-import { TemplatesModule } from './modules/templates/templates.module';
+import { TemplatesModule } from './modules/admin/templates/templates.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 
 @Module({
@@ -34,8 +31,6 @@ import { DashboardModule } from './modules/dashboard/dashboard.module';
     }),
     UsersModule,
     AuthModule,
-    CallsModule,
-    BatchCallsModule,
     ScheduleModule.forRoot(),
     JobsModule,
     BillingModule,
@@ -43,7 +38,6 @@ import { DashboardModule } from './modules/dashboard/dashboard.module';
     CampaignsModule,
     CampaignCallsModule,
     WebhookModule,
-    BalanceModule,
     TransactionHistoryModule,
     RetellModule,
     TemplatesModule,

@@ -53,6 +53,40 @@ export interface AgentsListResponse {
   };
 }
 
+export interface TimestampFilter {
+  upper_threshold?: number;
+  lower_threshold?: number;
+}
+
+export interface FilterCriteria {
+  agent_id?: string[];
+  call_status?: string[];
+  call_type?: string[];
+  direction?: string[];
+  user_sentiment?: string[];
+  call_successful?: boolean[];
+  start_timestamp?: TimestampFilter;
+}
+
+export interface ListCallsRequest {
+  filter_criteria?: FilterCriteria;
+  sort_order?: 'ascending' | 'descending';
+  limit?: number;
+}
+
+export interface ListCallsResponse {
+  calls: any[];
+}
+
+export interface ConcurrencyResponse {
+  current_concurrency: number;
+  concurrency_limit: number;
+  base_concurrency: number;
+  purchased_concurrency: number;
+  concurrency_purchase_limit: number;
+  remaining_purchase_limit: number;
+}
+
 import { Injectable, HttpException, HttpStatus } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
@@ -118,6 +152,48 @@ export class RetellApiService {
       throw new HttpException(
         'Error al obtener agentes de Retell AI',
         error.response?.status || HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  async listCalls(
+    token: string,
+    request: ListCallsRequest,
+  ): Promise<ListCallsResponse> {
+    try {
+      const defaultFilters: ListCallsRequest = {
+        sort_order: 'descending',
+        ...request,
+      };
+
+      const response = await firstValueFrom(
+        this.httpService.post(`${this.baseUrl}/v2/list-calls`, defaultFilters, {
+          headers: this.getHeaders(token),
+        }),
+      );
+
+      return response.data;
+    } catch (error) {
+      throw new HttpException(
+        `Error listing calls: ${error.response?.data?.message || error.message}`,
+        error.response?.status || HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
+  async getConcurrency(token: string): Promise<ConcurrencyResponse> {
+    try {
+      const response = await firstValueFrom(
+        this.httpService.get(`${this.baseUrl}/get-concurrency`, {
+          headers: this.getHeaders(token),
+        }),
+      );
+
+      return response.data;
+    } catch (error) {
+      throw new HttpException(
+        `Error getting concurrency: ${error.response?.data?.message || error.message}`,
+        error.response?.status || HttpStatus.BAD_REQUEST,
       );
     }
   }

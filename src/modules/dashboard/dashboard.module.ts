@@ -4,14 +4,14 @@ import { DashboardService } from './dashboard.service';
 import { CampaignsModule } from '../campaigns/campaigns.module';
 import { CampaignCallsModule } from '../campaign-calls/campaign-calls.module';
 import { TransactionHistoryModule } from '../transaction-history/transaction-history.module';
-import { CallsModule } from '../calls/calls.module';
+import { RetellModule } from '../retell/retell.module';
 
 @Module({
   imports: [
     CampaignsModule,
     CampaignCallsModule,
     TransactionHistoryModule,
-    CallsModule,
+    RetellModule,
   ],
   controllers: [DashboardController],
   providers: [DashboardService],

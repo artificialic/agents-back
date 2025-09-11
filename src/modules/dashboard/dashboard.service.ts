@@ -4,7 +4,7 @@ import * as mongoose from 'mongoose';
 import { CampaignsService } from '../campaigns/campaigns.service';
 import { CampaignCallsService } from '../campaign-calls/campaign-calls.service';
 import { TransactionHistoryService } from '../transaction-history/transaction-history.service';
-import { RetellService } from '../calls/retell.service';
+import { RetellApiService } from '../retell/retell-api.service';
 
 export interface DashboardStats {
   campaignsCount: number;
@@ -22,7 +22,7 @@ export class DashboardService {
     private readonly campaignsService: CampaignsService,
     private readonly campaignCallsService: CampaignCallsService,
     private readonly transactionHistoryService: TransactionHistoryService,
-    private readonly retellService: RetellService,
+    private readonly retellService: RetellApiService,
   ) {}
 
   async getDashboardStats(

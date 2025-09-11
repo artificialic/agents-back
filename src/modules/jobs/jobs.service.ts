@@ -1,6 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, Interval, Timeout } from '@nestjs/schedule';
-import { BillingService } from '../billing/billing.service';
 import { UsersService } from '../users/users.service';
 import { CampaignCallsService } from '../campaign-calls/campaign-calls.service';
 import { CampaignsService } from '../campaigns/campaigns.service';
@@ -9,10 +8,10 @@ import * as mongoose from 'mongoose';
 @Injectable()
 export class JobsService {
   private readonly logger = new Logger(JobsService.name);
+  // TODO: move to config
   private readonly BILLING_THRESHOLD_USD = 190;
 
   constructor(
-    private readonly billingService: BillingService,
     private readonly usersService: UsersService,
     private readonly campaignCallsService: CampaignCallsService,
     private readonly campaignsService: CampaignsService,
@@ -65,10 +64,12 @@ export class JobsService {
               const campaignObjectId = new mongoose.Types.ObjectId(
                 campaign._id,
               );
+              const userId = new mongoose.Types.ObjectId(user._id);
               const result =
                 await this.campaignCallsService.processCallsForCampaign(
                   campaignObjectId,
                   user.apiKey,
+                  userId,
                 );
 
               if (result.processed > 0 || result.errors > 0) {
@@ -105,21 +106,7 @@ export class JobsService {
 
       for (const user of users) {
         try {
-          const billingData = await this.billingService.getBillings(
-            user.billingConfig,
-          );
-
-          if (
-            billingData.summary.totalAdjustedUSD > this.BILLING_THRESHOLD_USD
-          ) {
-            this.logger.warn(
-              `User ${user.email} billing exceeds ${this.BILLING_THRESHOLD_USD} USD: ${billingData.summary.totalAdjustedUSD.toFixed(2)}`,
-            );
-          } else {
-            this.logger.debug(
-              `User ${user.email} billing is within limits: $${billingData.summary.totalAdjustedUSD.toFixed(2)}`,
-            );
-          }
+          // TODO: perform billing check
         } catch (error) {
           this.logger.error(
             `Error checking billing for user ${user.email}: ${error.message}`,
