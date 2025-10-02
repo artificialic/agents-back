@@ -29,6 +29,16 @@ export class TransactionHistoryController {
     return await this.transactionHistoryService.findByUser(userId);
   }
 
+  @Get('by-user/:userId')
+  async getTransactionsByUserId(@Param('userId') userId: string) {
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      throw new HttpException('Invalid user ID', HttpStatus.BAD_REQUEST);
+    }
+
+    const userObjectId = new mongoose.Types.ObjectId(userId);
+    return await this.transactionHistoryService.findByUser(userObjectId);
+  }
+
   @Get(':id')
   async getTransactionById(
     @Request() req: RequestWithUser,

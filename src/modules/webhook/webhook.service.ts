@@ -106,12 +106,15 @@ export class WebhookService {
       }
 
       const callStatus = call_analysis?.call_successful ? 'done' : 'failed';
-      const updatedCall =
-        await this.campaignCallsService.updateCallCostAndStatus(
-          campaignCallId,
-          finalCost,
-          callStatus,
-        );
+      const callAnalysisData = call.call_analysis || undefined;
+      const updatedCall = await this.campaignCallsService.updateCallDetails(
+        campaignCallId,
+        {
+          cost: finalCost,
+          status: callStatus,
+          callAnalysis: callAnalysisData,
+        },
+      );
 
       if (updatedCall) {
         this.logger.log(

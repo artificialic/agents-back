@@ -6,6 +6,7 @@ import * as mongoose from 'mongoose';
 import { CampaignCall } from './campaign-call.model';
 import { RetellService } from './retell.service';
 import { CampaignsService } from '../campaigns/campaigns.service';
+import { RetellApiService } from '../retell/retell-api.service';
 
 export interface ContactData {
   toNumber: string;
@@ -22,6 +23,7 @@ export class CampaignCallsService {
     @InjectModel('CampaignCall')
     private readonly campaignCallModel: Model<CampaignCall>,
     private readonly retellService: RetellService,
+    private readonly retellApiService: RetellApiService,
     private readonly campaignsService: CampaignsService,
   ) {}
 
@@ -71,6 +73,11 @@ export class CampaignCallsService {
         await this.campaignCallModel.findByIdAndUpdate(call._id, {
           status: 'working',
         });
+        const agent = await this.retellApiService.getAgent(
+          apiKey,
+          campaign.agentId,
+        );
+        const version = agent.version;
 
         const retellResponse = await this.retellService.createPhoneCall(
           apiKey,
@@ -78,7 +85,7 @@ export class CampaignCallsService {
             from_number: campaign.fromNumber,
             to_number: call.toNumber,
             override_agent_id: campaign.agentId,
-            override_agent_version: 1,
+            override_agent_version: version ?? 0,
             metadata: {
               campaignId: campaignId.toString(),
               callId: call._id.toString(),
@@ -121,16 +128,32 @@ export class CampaignCallsService {
     return { processed, errors, results };
   }
 
-  async updateCallCostAndStatus(
+  async updateCallDetails(
     callId: mongoose.Types.ObjectId,
-    cost: number,
-    status: 'done' | 'failed',
+    updateData: {
+      cost: number;
+      status: 'done' | 'failed';
+      callAnalysis?: object;
+    },
   ): Promise<CampaignCall | null> {
-    return this.campaignCallModel.findByIdAndUpdate(
-      callId,
-      { cost, status, processedAt: new Date() },
-      { new: true },
-    );
+    const dataToUpdate: {
+      cost: number;
+      status: 'done' | 'failed';
+      processedAt: Date;
+      callAnalysis?: object;
+    } = {
+      cost: updateData.cost,
+      status: updateData.status,
+      processedAt: new Date(),
+    };
+
+    if (updateData.callAnalysis) {
+      dataToUpdate.callAnalysis = updateData.callAnalysis;
+    }
+
+    return this.campaignCallModel.findByIdAndUpdate(callId, dataToUpdate, {
+      new: true,
+    });
   }
 
   async countByOwner(owner: mongoose.Types.ObjectId): Promise<number> {

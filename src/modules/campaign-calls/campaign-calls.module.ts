@@ -7,6 +7,7 @@ import { CampaignCallsService } from './campaign-calls.service';
 import { campaignCallSchema } from './campaign-call.model';
 import { RetellService } from './retell.service';
 import { CampaignsModule } from '../campaigns/campaigns.module';
+import { RetellApiService } from '../retell/retell-api.service';
 
 @Module({
   imports: [
@@ -17,7 +18,7 @@ import { CampaignsModule } from '../campaigns/campaigns.module';
     CampaignsModule,
   ],
   controllers: [CampaignCallsController],
-  providers: [CampaignCallsService, RetellService],
+  providers: [CampaignCallsService, RetellService, RetellApiService],
   exports: [CampaignCallsService],
 })
 export class CampaignCallsModule {}

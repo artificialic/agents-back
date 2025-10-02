@@ -42,6 +42,8 @@ export interface Agent {
   enable_transcription_formatting?: boolean;
   post_call_analysis_schema?: any;
   agent_id?: string;
+  //
+  version: number;
 }
 
 export interface AgentsListResponse {
@@ -152,6 +154,23 @@ export class RetellApiService {
       throw new HttpException(
         'Error al obtener agentes de Retell AI',
         error.response?.status || HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
+  async getAgent(token: string, agentId: string): Promise<Agent> {
+    try {
+      const response = await firstValueFrom(
+        this.httpService.get(`${this.baseUrl}/get-agent/${agentId}`, {
+          headers: this.getHeaders(token),
+        }),
+      );
+
+      return response.data as Agent;
+    } catch (error: any) {
+      throw new HttpException(
+        `Error al obtener el agente: ${error.response?.data?.message || error.message}`,
+        error.response?.status || HttpStatus.BAD_REQUEST,
       );
     }
   }
