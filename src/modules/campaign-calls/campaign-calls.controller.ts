@@ -6,7 +6,9 @@ import {
   Param,
   UseGuards,
   Request,
+  Res,
 } from '@nestjs/common';
+import { Response } from 'express';
 import * as mongoose from 'mongoose';
 import {
   CampaignCallsService,
@@ -35,6 +37,23 @@ export class CampaignCallsController {
   async getContactsByCampaign(@Param('campaignId') campaignId: string) {
     const campaignObjectId = new mongoose.Types.ObjectId(campaignId);
     return await this.campaignCallsService.findByCampaign(campaignObjectId);
+  }
+
+  @Get(':campaignId/contacts/export')
+  async exportContactsToCSV(
+    @Param('campaignId') campaignId: string,
+    @Res() res: Response,
+  ) {
+    const campaignObjectId = new mongoose.Types.ObjectId(campaignId);
+    const csvContent =
+      await this.campaignCallsService.exportContactsToCSV(campaignObjectId);
+
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename=campaign-${campaignId}-contacts.csv`,
+    );
+    res.send(csvContent);
   }
 
   @Post(':campaignId/process-calls')

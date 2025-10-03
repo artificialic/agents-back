@@ -50,6 +50,45 @@ export class CampaignCallsService {
       .exec();
   }
 
+  async exportContactsToCSV(
+    campaignId: mongoose.Types.ObjectId,
+  ): Promise<string> {
+    const calls = await this.campaignCallModel
+      .find({ campaignId })
+      .sort({ createdAt: -1 })
+      .exec();
+
+    const headers = [
+      'Número de Teléfono',
+      'Estado',
+      'ID de Llamada',
+      'Fecha de Creación',
+      'Procesado',
+      'Costo',
+      'Variables Dinámicas',
+    ];
+
+    const csvRows = [headers.join(',')];
+
+    for (const call of calls) {
+      const row = [
+        call.toNumber || '',
+        call.status || '',
+        call.callId || '',
+        call.createdAt ? call.createdAt.toISOString() : '',
+        call.processedAt ? call.processedAt.toISOString() : '',
+        call.cost !== undefined ? call.cost.toString() : '',
+        call.dynamicVariables
+          ? `"${JSON.stringify(call.dynamicVariables).replace(/"/g, '""')}"`
+          : '',
+      ];
+
+      csvRows.push(row.join(','));
+    }
+
+    return csvRows.join('\n');
+  }
+
   async processCallsForCampaign(
     campaignId: mongoose.Types.ObjectId,
     apiKey: string,
