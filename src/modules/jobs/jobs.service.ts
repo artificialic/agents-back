@@ -47,6 +47,13 @@ export class JobsService {
             continue;
           }
 
+          if (user.balance <= 0) {
+            this.logger.warn(
+              `User ${user.email} has insufficient balance (${user.balance}), skipping`,
+            );
+            continue;
+          }
+
           const userObjectId = new mongoose.Types.ObjectId(user._id);
           const campaigns =
             await this.campaignsService.findByUser(userObjectId);

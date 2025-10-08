@@ -35,7 +35,7 @@ export class CampaignsController {
   @Get('by-user')
   async findByUser(@Request() req: any) {
     const ownerId = this.getOwnerIdFromRequest(req);
-    return await this.campaignsService.findByUser(ownerId);
+    return await this.campaignsService.findByUser(ownerId, req.apiKey);
   }
 
   @Put(':id')

@@ -8,7 +8,7 @@ export interface GetCallResponse {
 
 export interface Agent {
   id: string;
-  name: string;
+  agent_name: string;
   description?: string;
   created_at: string;
   updated_at: string;

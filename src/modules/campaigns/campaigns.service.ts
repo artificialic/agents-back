@@ -4,6 +4,7 @@ import { Model } from 'mongoose';
 import * as mongoose from 'mongoose';
 
 import { Campaign } from './campaign.model';
+import { RetellApiService } from '../retell/retell-api.service';
 
 export interface CreateCampaignRequest {
   name: string;
@@ -24,6 +25,7 @@ export interface UpdateCampaignRequest {
 export class CampaignsService {
   constructor(
     @InjectModel('Campaign') private readonly campaignModel: Model<Campaign>,
+    private readonly retellApiService: RetellApiService,
   ) {}
 
   async create(
@@ -38,8 +40,43 @@ export class CampaignsService {
     return await newCampaign.save();
   }
 
-  async findByUser(owner: mongoose.Types.ObjectId): Promise<Campaign[]> {
-    return this.campaignModel.find({ owner }).sort({ createdAt: -1 }).exec();
+  async findByUser(
+    owner: mongoose.Types.ObjectId,
+    apiKey?: string,
+  ): Promise<any[]> {
+    const campaigns = await this.campaignModel
+      .find({ owner })
+      .sort({ createdAt: -1 })
+      .exec();
+
+    if (!apiKey) {
+      return campaigns.map((campaign) => campaign.toObject());
+    }
+
+    const campaignsWithAgentName = await Promise.all(
+      campaigns.map(async (campaign) => {
+        let agentName = null;
+        try {
+          const agent = await this.retellApiService.getAgent(
+            apiKey,
+            campaign.agentId,
+          );
+          agentName = agent.agent_name;
+        } catch (error) {
+          console.error(
+            `Error fetching agent ${campaign.agentId}:`,
+            error.message,
+          );
+        }
+
+        return {
+          ...campaign.toObject(),
+          agentName,
+        };
+      }),
+    );
+
+    return campaignsWithAgentName;
   }
 
   async findById(
