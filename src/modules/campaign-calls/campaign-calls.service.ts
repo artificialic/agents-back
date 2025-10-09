@@ -172,6 +172,7 @@ export class CampaignCallsService {
     updateData: {
       cost: number;
       status: 'done' | 'failed';
+      callStatus?: string;
       callAnalysis?: object;
     },
   ): Promise<CampaignCall | null> {
@@ -179,6 +180,7 @@ export class CampaignCallsService {
       cost: number;
       status: 'done' | 'failed';
       processedAt: Date;
+      callStatus?: string;
       callAnalysis?: object;
     } = {
       cost: updateData.cost,
@@ -188,6 +190,9 @@ export class CampaignCallsService {
 
     if (updateData.callAnalysis) {
       dataToUpdate.callAnalysis = updateData.callAnalysis;
+    }
+    if (updateData.callStatus) {
+      dataToUpdate.callStatus = updateData.callStatus;
     }
 
     return this.campaignCallModel.findByIdAndUpdate(callId, dataToUpdate, {

@@ -24,6 +24,7 @@ export interface WebhookCall {
   call_cost?: CallCost;
   call_analysis?: CallAnalysis;
   duration_ms?: number;
+  call_status: 'registered' | 'not_connected' | 'ongoing' | 'ended' | 'error';
 }
 
 export interface WebhookEvent {
@@ -105,13 +106,15 @@ export class WebhookService {
         await this.usersService.updateClient(userId, { balance: newBalance });
       }
 
-      const callStatus = call_analysis?.call_successful ? 'done' : 'failed';
+      const callStatus = call.call_status;
+      const callSuccessful = call_analysis?.call_successful ? 'done' : 'failed';
       const callAnalysisData = call.call_analysis || undefined;
       const updatedCall = await this.campaignCallsService.updateCallDetails(
         campaignCallId,
         {
           cost: finalCost,
-          status: callStatus,
+          status: callSuccessful,
+          callStatus,
           callAnalysis: callAnalysisData,
         },
       );

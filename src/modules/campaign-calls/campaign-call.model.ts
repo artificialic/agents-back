@@ -15,6 +15,7 @@ export const campaignCallSchema = new mongoose.Schema(
       enum: ['pending', 'working', 'done', 'failed'],
       default: 'pending',
     },
+    callStatus: { type: String, required: false },
     cost: { type: Number, required: false },
     callId: { type: String, required: false },
     processedAt: { type: Date, required: false },
@@ -36,6 +37,7 @@ export interface CampaignCall extends mongoose.Document {
   dynamicVariables?: object;
   callAnalysis?: object;
   status: 'pending' | 'working' | 'done' | 'failed';
+  callStatus?: string;
   cost?: number;
   callId?: string;
   processedAt?: Date;
