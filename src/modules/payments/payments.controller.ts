@@ -76,6 +76,8 @@ export class PaymentsController {
     });
 
     if (!resultCreateCard.success) {
+      console.log(`Failed to create card token:`);
+      console.log(JSON.stringify(resultCreateCard, null, 2));
       return {
         success: false,
         error: 'Failed to create card token',
@@ -84,6 +86,8 @@ export class PaymentsController {
     }
 
     if (resultCreateCard?.status !== 'CREATED') {
+      console.log(`Card token creation not completed:`);
+      console.log(JSON.stringify(resultCreateCard, null, 2));
       return {
         success: false,
         error: 'Card token not created',
@@ -94,6 +98,8 @@ export class PaymentsController {
     const getToken = await this.paymentsService.getMerchantInfo();
 
     if (!resultCreateCard.data?.id) {
+      console.log(`Card token ID is missing:`);
+      console.log(JSON.stringify(resultCreateCard, null, 2));
       return {
         success: false,
         error: 'Card token ID is missing',
@@ -108,6 +114,8 @@ export class PaymentsController {
     });
 
     if (!resultPaymentSource.success) {
+      console.log(`Failed to create payment source:`);
+      console.log(JSON.stringify(resultPaymentSource, null, 2));
       return {
         success: false,
         error: 'Failed to create payment source',
@@ -116,6 +124,8 @@ export class PaymentsController {
     }
 
     if (!resultPaymentSource.data) {
+      console.log(`Payment source data is missing:`);
+      console.log(JSON.stringify(resultPaymentSource, null, 2));
       return {
         success: false,
         error: 'Failed to create payment source or data is missing',
@@ -134,6 +144,9 @@ export class PaymentsController {
         user: updatedUser,
       };
     } catch (error) {
+      console.error('Failed to update user with payment source:', error);
+      console.log(`Payment source created:`);
+      console.log(JSON.stringify(resultPaymentSource, null, 2));
       return {
         success: true,
         paymentSource: resultPaymentSource.data,
