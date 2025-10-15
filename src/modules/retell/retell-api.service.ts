@@ -2,6 +2,83 @@ export interface ListPhoneNumbersResponse {
   phone_numbers: any[];
 }
 
+export interface Voice {
+  voice_id: string;
+  voice_name: string;
+  provider?: string;
+  language?: string;
+  gender?: string;
+  accent?: string;
+}
+
+export interface ListVoicesResponse {
+  voices: Voice[];
+}
+
+export interface KnowledgeBase {
+  knowledge_base_id: string;
+  knowledge_base_name: string;
+  created_at?: string;
+  updated_at?: string;
+  description?: string;
+}
+
+export interface ListKnowledgeBasesResponse {
+  knowledge_bases: KnowledgeBase[];
+}
+
+export interface PhoneNumber {
+  phone_number: string;
+  inbound_agent_id?: string;
+  outbound_agent_id?: string;
+  nickname?: string;
+  area_code?: number;
+  last_modification_timestamp?: number;
+}
+
+export interface ImportPhoneNumberRequest {
+  phone_number: string;
+  termination_uri: string;
+  sip_trunk_auth_username: string;
+  sip_trunk_auth_password: string;
+  inbound_agent_id?: string;
+  outbound_agent_id?: string;
+  inbound_agent_version?: number;
+  outbound_agent_version?: number;
+  nickname?: string;
+  inbound_webhook_url?: string;
+}
+
+export interface SetupSmsWebhookRequest {
+  sms_provider: string;
+  phone_number: string;
+  account_sid: string;
+  auth_token: string;
+}
+
+export interface SetupSmsWebhookResponse {
+  success: boolean;
+  message?: string;
+}
+
+export interface CreatePhoneCallRequest {
+  from_number: string;
+  to_number: string;
+  retell_llm_dynamic_variables?: Record<string, any>;
+  custom_sip_headers?: Record<string, any>;
+  agent_id?: string;
+  metadata?: Record<string, any>;
+  drop_call_if_machine_detected?: boolean;
+}
+
+export interface CreatePhoneCallResponse {
+  call_id: string;
+  call_status: string;
+  agent_id?: string;
+  from_number?: string;
+  to_number?: string;
+}
+
 export interface GetCallResponse {
   call: any;
 }
@@ -44,6 +121,17 @@ export interface Agent {
   agent_id?: string;
   //
   version: number;
+}
+
+export interface RetellLLM {
+  llm_id: string;
+  begin_message?: string;
+  general_prompt?: string;
+  general_tools?: any[];
+  states?: any[];
+  starting_state?: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface AgentsListResponse {
@@ -123,6 +211,156 @@ export class RetellApiService {
     }
   }
 
+  async listVoices(token: string): Promise<ListVoicesResponse> {
+    try {
+      const response = await firstValueFrom(
+        this.httpService.get(`${this.baseUrl}/list-voices`, {
+          headers: this.getHeaders(token),
+        }),
+      );
+
+      return response.data;
+    } catch (error: any) {
+      throw new HttpException(
+        `Error al obtener voces: ${error.response?.data?.message || error.message}`,
+        error.response?.status || HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
+  async listKnowledgeBases(token: string): Promise<ListKnowledgeBasesResponse> {
+    try {
+      const response = await firstValueFrom(
+        this.httpService.get(`${this.baseUrl}/list-knowledge-bases`, {
+          headers: this.getHeaders(token),
+        }),
+      );
+
+      return response.data;
+    } catch (error: any) {
+      throw new HttpException(
+        `Error al obtener bases de conocimiento: ${error.response?.data?.message || error.message}`,
+        error.response?.status || HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
+  async updatePhoneNumber(
+    token: string,
+    phoneNumber: string,
+    updateData: Partial<PhoneNumber>,
+  ): Promise<PhoneNumber> {
+    try {
+      const response = await firstValueFrom(
+        this.httpService.patch(
+          `${this.baseUrl}/update-phone-number/${phoneNumber}`,
+          updateData,
+          {
+            headers: this.getHeaders(token),
+          },
+        ),
+      );
+
+      return response.data as PhoneNumber;
+    } catch (error: any) {
+      throw new HttpException(
+        `Error al actualizar número de teléfono: ${error.response?.data?.message || error.message}`,
+        error.response?.status || HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
+  async deletePhoneNumber(
+    token: string,
+    phoneNumber: string,
+  ): Promise<{ success: boolean; message?: string }> {
+    try {
+      const response = await firstValueFrom(
+        this.httpService.delete(
+          `${this.baseUrl}/delete-phone-number/${phoneNumber}`,
+          {
+            headers: this.getHeaders(token),
+          },
+        ),
+      );
+
+      return response.data;
+    } catch (error: any) {
+      throw new HttpException(
+        `Error al eliminar número de teléfono: ${error.response?.data?.message || error.message}`,
+        error.response?.status || HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
+  async importPhoneNumber(
+    token: string,
+    importData: ImportPhoneNumberRequest,
+  ): Promise<PhoneNumber> {
+    try {
+      const response = await firstValueFrom(
+        this.httpService.post(
+          `${this.baseUrl}/import-phone-number`,
+          importData,
+          {
+            headers: this.getHeaders(token),
+          },
+        ),
+      );
+
+      return response.data as PhoneNumber;
+    } catch (error: any) {
+      throw new HttpException(
+        `Error al importar número de teléfono: ${error.response?.data?.message || error.message}`,
+        error.response?.status || HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
+  async setupSmsWebhook(
+    token: string,
+    setupData: SetupSmsWebhookRequest,
+  ): Promise<SetupSmsWebhookResponse> {
+    try {
+      const response = await firstValueFrom(
+        this.httpService.post(`${this.baseUrl}/setup-sms-webhook`, setupData, {
+          headers: this.getHeaders(token),
+        }),
+      );
+
+      return response.data as SetupSmsWebhookResponse;
+    } catch (error: any) {
+      throw new HttpException(
+        `Error al configurar webhook SMS: ${error.response?.data?.message || error.message}`,
+        error.response?.status || HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
+  async createPhoneCall(
+    token: string,
+    callData: CreatePhoneCallRequest,
+  ): Promise<CreatePhoneCallResponse> {
+    try {
+      const response = await firstValueFrom(
+        this.httpService.post(
+          `${this.baseUrl}/v2/create-phone-call`,
+          callData,
+          {
+            headers: this.getHeaders(token),
+          },
+        ),
+      );
+
+      return response.data as CreatePhoneCallResponse;
+    } catch (error: any) {
+      throw new HttpException(
+        `Error al crear llamada telefónica: ${error.response?.data?.message || error.message}`,
+        error.response?.status || HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
   async getCall(token: string, callId: string): Promise<GetCallResponse> {
     try {
       const response = await firstValueFrom(
@@ -170,6 +408,73 @@ export class RetellApiService {
     } catch (error: any) {
       throw new HttpException(
         `Error al obtener el agente: ${error.response?.data?.message || error.message}`,
+        error.response?.status || HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
+  async updateAgent(
+    token: string,
+    agentId: string,
+    updateData: Partial<Agent>,
+  ): Promise<Agent> {
+    try {
+      const response = await firstValueFrom(
+        this.httpService.patch(
+          `${this.baseUrl}/update-agent/${agentId}`,
+          updateData,
+          {
+            headers: this.getHeaders(token),
+          },
+        ),
+      );
+
+      return response.data as Agent;
+    } catch (error: any) {
+      throw new HttpException(
+        `Error al actualizar el agente: ${error.response?.data?.message || error.message}`,
+        error.response?.status || HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
+  async getRetellLLM(token: string, llmId: string): Promise<RetellLLM> {
+    try {
+      const response = await firstValueFrom(
+        this.httpService.get(`${this.baseUrl}/get-retell-llm/${llmId}`, {
+          headers: this.getHeaders(token),
+        }),
+      );
+
+      return response.data as RetellLLM;
+    } catch (error: any) {
+      throw new HttpException(
+        `Error al obtener Retell LLM: ${error.response?.data?.message || error.message}`,
+        error.response?.status || HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
+  async updateRetellLLM(
+    token: string,
+    llmId: string,
+    updateData: Partial<RetellLLM>,
+  ): Promise<RetellLLM> {
+    try {
+      const response = await firstValueFrom(
+        this.httpService.patch(
+          `${this.baseUrl}/update-retell-llm/${llmId}`,
+          updateData,
+          {
+            headers: this.getHeaders(token),
+          },
+        ),
+      );
+
+      return response.data as RetellLLM;
+    } catch (error: any) {
+      throw new HttpException(
+        `Error al actualizar Retell LLM: ${error.response?.data?.message || error.message}`,
         error.response?.status || HttpStatus.BAD_REQUEST,
       );
     }

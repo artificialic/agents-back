@@ -38,6 +38,21 @@ export class CampaignsController {
     return await this.campaignsService.findByUser(ownerId, req.apiKey);
   }
 
+  @Get('by-user/:id')
+  async findByUserAndId(@Request() req: any, @Param('id') id: string) {
+    const ownerId = this.getOwnerIdFromRequest(req);
+    const campaignId = new mongoose.Types.ObjectId(id);
+    const campaign = await this.campaignsService.findById(campaignId);
+
+    if (!campaign || !campaign.owner.equals(ownerId)) {
+      throw new NotFoundException(
+        'Campaign not found or you do not have permission to view it',
+      );
+    }
+
+    return campaign;
+  }
+
   @Put(':id')
   async update(
     @Request() req: any,
