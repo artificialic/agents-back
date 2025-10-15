@@ -3,6 +3,7 @@ import { Cron, Interval, Timeout } from '@nestjs/schedule';
 import { UsersService } from '../users/users.service';
 import { CampaignCallsService } from '../campaign-calls/campaign-calls.service';
 import { CampaignsService } from '../campaigns/campaigns.service';
+import { RetellApiService } from '../retell/retell-api.service';
 import * as mongoose from 'mongoose';
 
 @Injectable()
@@ -15,6 +16,7 @@ export class JobsService {
     private readonly usersService: UsersService,
     private readonly campaignCallsService: CampaignCallsService,
     private readonly campaignsService: CampaignsService,
+    private readonly retellApiService: RetellApiService,
   ) {}
 
   @Cron('45 * * * * *')
@@ -68,6 +70,20 @@ export class JobsService {
 
           for (const campaign of activeCampaigns) {
             try {
+              const concurrencyData =
+                await this.retellApiService.getConcurrency(user.apiKey);
+
+              if (concurrencyData.current_concurrency > 20) {
+                this.logger.warn(
+                  `Skipping campaign ${campaign.name} (${campaign._id}) for user ${user.email}: current concurrency is ${concurrencyData.current_concurrency} (limit: 20)`,
+                );
+                continue;
+              }
+
+              this.logger.log(
+                `Processing campaign ${campaign.name} (${campaign._id}) - current concurrency: ${concurrencyData.current_concurrency}`,
+              );
+
               const campaignObjectId = new mongoose.Types.ObjectId(
                 campaign._id,
               );
