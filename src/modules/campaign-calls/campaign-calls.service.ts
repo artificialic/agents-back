@@ -152,6 +152,7 @@ export class CampaignCallsService {
         await this.campaignCallModel.findByIdAndUpdate(call._id, {
           status: 'failed',
         });
+        console.log('Error processing call:', error);
 
         results.push({
           campaignCallId: call._id,
