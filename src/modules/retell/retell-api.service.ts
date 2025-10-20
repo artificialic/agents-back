@@ -27,6 +27,20 @@ export interface ListKnowledgeBasesResponse {
   knowledge_bases: KnowledgeBase[];
 }
 
+export interface ListRetellLlmsResponse {
+  retell_llms: RetellLLM[];
+}
+
+export interface CreateAgentRequest {
+  agent_name: string;
+  voice_id: string;
+  response_engine: {
+    type: string;
+    llm_id: string;
+    version: number;
+  };
+}
+
 export interface PhoneNumber {
   phone_number: string;
   inbound_agent_id?: string;
@@ -245,6 +259,23 @@ export class RetellApiService {
     }
   }
 
+  async listRetellLlms(token: string): Promise<ListRetellLlmsResponse> {
+    try {
+      const response = await firstValueFrom(
+        this.httpService.get(`${this.baseUrl}/list-retell-llms`, {
+          headers: this.getHeaders(token),
+        }),
+      );
+
+      return response.data;
+    } catch (error: any) {
+      throw new HttpException(
+        `Error al obtener LLMs: ${error.response?.data?.message || error.message}`,
+        error.response?.status || HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
   async updatePhoneNumber(
     token: string,
     phoneNumber: string,
@@ -408,6 +439,26 @@ export class RetellApiService {
     } catch (error: any) {
       throw new HttpException(
         `Error al obtener el agente: ${error.response?.data?.message || error.message}`,
+        error.response?.status || HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
+  async createAgent(
+    token: string,
+    agentData: CreateAgentRequest,
+  ): Promise<Agent> {
+    try {
+      const response = await firstValueFrom(
+        this.httpService.post(`${this.baseUrl}/create-agent`, agentData, {
+          headers: this.getHeaders(token),
+        }),
+      );
+
+      return response.data as Agent;
+    } catch (error: any) {
+      throw new HttpException(
+        `Error al crear el agente: ${error.response?.data?.message || error.message}`,
         error.response?.status || HttpStatus.BAD_REQUEST,
       );
     }

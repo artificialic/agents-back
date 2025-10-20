@@ -72,7 +72,7 @@ export class WebhookService {
 
   private async handleCallEnded(call: WebhookCall): Promise<void> {
     try {
-      const { metadata, call_cost, call_analysis } = call;
+      const { metadata, call_cost } = call;
 
       if (!metadata?.callId || !metadata?.userId) {
         this.logger.warn(
@@ -107,15 +107,12 @@ export class WebhookService {
       }
 
       const callStatus = call.call_status;
-      const callSuccessful = call_analysis?.call_successful ? 'done' : 'failed';
-      const callAnalysisData = call.call_analysis || undefined;
       const updatedCall = await this.campaignCallsService.updateCallDetails(
         campaignCallId,
         {
           cost: finalCost,
-          status: callSuccessful,
           callStatus,
-          callAnalysis: callAnalysisData,
+          retellWebhookData: call,
         },
       );
 
@@ -137,6 +134,41 @@ export class WebhookService {
   }
 
   private async handleCallAnalyzed(call: WebhookCall): Promise<void> {
-    this.logger.debug(`Processing call_analyzed for ${call.call_id}`, call);
+    try {
+      const { metadata, call_analysis } = call;
+
+      if (!metadata?.callId) {
+        this.logger.warn(`Missing callId in metadata for call ${call.call_id}`);
+        return;
+      }
+
+      const campaignCallId = new mongoose.Types.ObjectId(metadata.callId);
+      const callSuccessful = call_analysis?.call_successful ? 'done' : 'failed';
+      const callAnalysisData = call.call_analysis || undefined;
+
+      const updatedCall = await this.campaignCallsService.updateCallDetails(
+        campaignCallId,
+        {
+          status: callSuccessful,
+          callAnalysis: callAnalysisData,
+          retellWebhookData: call,
+        },
+      );
+
+      if (updatedCall) {
+        this.logger.log(
+          `Updated campaign call analysis ${metadata.callId}: ${callSuccessful}`,
+        );
+      } else {
+        this.logger.warn(
+          `Campaign call not found for callId: ${metadata.callId}`,
+        );
+      }
+    } catch (error) {
+      this.logger.error(
+        `Error processing call_analyzed webhook: ${error.message}`,
+        error,
+      );
+    }
   }
 }

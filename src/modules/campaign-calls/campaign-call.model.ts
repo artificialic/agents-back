@@ -10,6 +10,7 @@ export const campaignCallSchema = new mongoose.Schema(
     toNumber: { type: String, required: true },
     dynamicVariables: { type: Object, required: false },
     callAnalysis: { type: Object, required: false },
+    retellWebhookData: { type: Object, required: false },
     status: {
       type: String,
       enum: ['pending', 'working', 'done', 'failed'],
@@ -29,6 +30,7 @@ export const campaignCallSchema = new mongoose.Schema(
 campaignCallSchema.index({ campaignId: 1 });
 campaignCallSchema.index({ status: 1 });
 campaignCallSchema.index({ campaignId: 1, status: 1 });
+campaignCallSchema.index({ campaignId: 1, callStatus: 1 });
 
 export interface CampaignCall extends mongoose.Document {
   _id: string;
@@ -36,6 +38,7 @@ export interface CampaignCall extends mongoose.Document {
   toNumber: string;
   dynamicVariables?: object;
   callAnalysis?: object;
+  retellWebhookData?: object;
   status: 'pending' | 'working' | 'done' | 'failed';
   callStatus?: string;
   cost?: number;

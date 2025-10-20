@@ -20,6 +20,7 @@ import {
   ImportPhoneNumberRequest,
   SetupSmsWebhookRequest,
   CreatePhoneCallRequest,
+  CreateAgentRequest,
 } from './retell-api.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { Request as ExpressRequest } from 'express';
@@ -49,6 +50,12 @@ export class RetellController {
   @HttpCode(HttpStatus.OK)
   async getKnowledgeBases(@Request() req: RequestWithApiKey) {
     return await this.retellApiService.listKnowledgeBases(req.apiKey);
+  }
+
+  @Get('llms')
+  @HttpCode(HttpStatus.OK)
+  async getRetellLlms(@Request() req: RequestWithApiKey) {
+    return await this.retellApiService.listRetellLlms(req.apiKey);
   }
 
   @Patch('phone-numbers/:phoneNumber')
@@ -116,6 +123,15 @@ export class RetellController {
     @Param('agentId') agentId: string,
   ) {
     return await this.retellApiService.getAgent(req.apiKey, agentId);
+  }
+
+  @Post('agents')
+  @HttpCode(HttpStatus.CREATED)
+  async createAgent(
+    @Request() req: RequestWithApiKey,
+    @Body() agentData: CreateAgentRequest,
+  ) {
+    return await this.retellApiService.createAgent(req.apiKey, agentData);
   }
 
   @Patch('agents/:agentId')

@@ -4,6 +4,7 @@ import {
   Post,
   Body,
   Param,
+  Query,
   UseGuards,
   Request,
   Res,
@@ -34,9 +35,15 @@ export class CampaignCallsController {
   }
 
   @Get(':campaignId/contacts')
-  async getContactsByCampaign(@Param('campaignId') campaignId: string) {
+  async getContactsByCampaign(
+    @Param('campaignId') campaignId: string,
+    @Query('callStatus') callStatus?: string,
+  ) {
     const campaignObjectId = new mongoose.Types.ObjectId(campaignId);
-    return await this.campaignCallsService.findByCampaign(campaignObjectId);
+    return await this.campaignCallsService.findByCampaign(
+      campaignObjectId,
+      callStatus,
+    );
   }
 
   @Get(':campaignId/contacts/export')

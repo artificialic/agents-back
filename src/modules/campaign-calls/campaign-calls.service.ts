@@ -43,11 +43,15 @@ export class CampaignCallsService {
 
   async findByCampaign(
     campaignId: mongoose.Types.ObjectId,
+    callStatus?: string,
   ): Promise<CampaignCall[]> {
-    return this.campaignCallModel
-      .find({ campaignId })
-      .sort({ createdAt: -1 })
-      .exec();
+    const filter: any = { campaignId };
+
+    if (callStatus) {
+      filter.callStatus = callStatus;
+    }
+
+    return this.campaignCallModel.find(filter).sort({ createdAt: -1 }).exec();
   }
 
   async exportContactsToCSV(
@@ -171,29 +175,38 @@ export class CampaignCallsService {
   async updateCallDetails(
     callId: mongoose.Types.ObjectId,
     updateData: {
-      cost: number;
-      status: 'done' | 'failed';
+      cost?: number;
+      status?: 'done' | 'failed';
       callStatus?: string;
       callAnalysis?: object;
+      retellWebhookData?: object;
     },
   ): Promise<CampaignCall | null> {
     const dataToUpdate: {
-      cost: number;
-      status: 'done' | 'failed';
       processedAt: Date;
+      cost?: number;
+      status?: 'done' | 'failed';
       callStatus?: string;
       callAnalysis?: object;
+      retellWebhookData?: object;
     } = {
-      cost: updateData.cost,
-      status: updateData.status,
       processedAt: new Date(),
     };
 
+    if (updateData.cost !== undefined) {
+      dataToUpdate.cost = updateData.cost;
+    }
+    if (updateData.status) {
+      dataToUpdate.status = updateData.status;
+    }
     if (updateData.callAnalysis) {
       dataToUpdate.callAnalysis = updateData.callAnalysis;
     }
     if (updateData.callStatus) {
       dataToUpdate.callStatus = updateData.callStatus;
+    }
+    if (updateData.retellWebhookData) {
+      dataToUpdate.retellWebhookData = updateData.retellWebhookData;
     }
 
     return this.campaignCallModel.findByIdAndUpdate(callId, dataToUpdate, {
