@@ -48,9 +48,12 @@ export class CampaignCallsService {
     const filter: any = { campaignId };
 
     if (callStatus) {
-      filter.callStatus = callStatus;
+      if (callStatus === 'pending' || callStatus === 'working') {
+        filter.status = callStatus;
+      } else {
+        filter.callStatus = callStatus;
+      }
     }
-
     return this.campaignCallModel.find(filter).sort({ createdAt: -1 }).exec();
   }
 
@@ -139,7 +142,7 @@ export class CampaignCallsService {
         );
 
         await this.campaignCallModel.findByIdAndUpdate(call._id, {
-          status: 'done',
+          status: 'working',
           callId: retellResponse.call_id,
           processedAt: new Date(),
         });
