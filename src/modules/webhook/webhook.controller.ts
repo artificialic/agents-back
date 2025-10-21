@@ -10,4 +10,10 @@ export class WebhookController {
   async handleWebhook(@Body() body: WebhookEvent): Promise<void> {
     await this.webhookService.handleWebhookEvent(body);
   }
+
+  @Post('webhook/agent')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async handleWebhook(@Body() body: WebhookEvent): Promise<void> {
+    await this.webhookService.handleWebhookEvent(body);
+  }
 }
