@@ -42,8 +42,12 @@ export class WebhookService {
     private readonly campaignCallsService: CampaignCallsService,
   ) {}
 
-  async handleWebhookEvent(webhookData: WebhookEvent): Promise<void> {
+  async handleWebhookEvent(
+    webhookData: WebhookEvent,
+    url?: string,
+  ): Promise<void> {
     const { event, call } = webhookData;
+    this.logger.log(`Url: ${url}`);
 
     switch (event) {
       case 'call_started':
