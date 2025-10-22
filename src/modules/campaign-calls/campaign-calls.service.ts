@@ -27,6 +27,10 @@ export class CampaignCallsService {
     private readonly campaignsService: CampaignsService,
   ) {}
 
+  private sleep(ms: number): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
   async addContactsToCampaign(
     campaignId: mongoose.Types.ObjectId,
     contactsData: ContactData[],
@@ -100,6 +104,8 @@ export class CampaignCallsService {
     campaignId: mongoose.Types.ObjectId,
     apiKey: string,
     userId?: mongoose.Types.ObjectId,
+    batchSize: number = 10,
+    batchDelayMs: number = 1000,
   ): Promise<{ processed: number; errors: number; results: any[] }> {
     const campaign = await this.campaignsService.findById(campaignId);
     if (!campaign) {
@@ -114,61 +120,69 @@ export class CampaignCallsService {
     let errors = 0;
     const results: any[] = [];
 
-    for (const call of pendingCalls) {
-      try {
-        await this.campaignCallModel.findByIdAndUpdate(call._id, {
-          status: 'working',
-        });
-        const agent = await this.retellApiService.getAgent(
-          apiKey,
-          campaign.agentId,
-        );
-        const version = agent.version;
+    for (let i = 0; i < pendingCalls.length; i += batchSize) {
+      const batch = pendingCalls.slice(i, i + batchSize);
 
-        const retellResponse = await this.retellService.createPhoneCall(
-          apiKey,
-          {
-            from_number: campaign.fromNumber,
-            to_number: call.toNumber,
-            override_agent_id: campaign.agentId,
-            override_agent_version: version ?? 0,
-            metadata: {
-              campaignId: campaignId.toString(),
-              callId: call._id.toString(),
-              userId: userId ? userId.toString() : undefined,
+      for (const call of batch) {
+        try {
+          await this.campaignCallModel.findByIdAndUpdate(call._id, {
+            status: 'working',
+          });
+          const agent = await this.retellApiService.getAgent(
+            apiKey,
+            campaign.agentId,
+          );
+          const version = agent.version;
+
+          const retellResponse = await this.retellService.createPhoneCall(
+            apiKey,
+            {
+              from_number: campaign.fromNumber,
+              to_number: call.toNumber,
+              override_agent_id: campaign.agentId,
+              override_agent_version: version ?? 0,
+              metadata: {
+                campaignId: campaignId.toString(),
+                callId: call._id.toString(),
+                userId: userId ? userId.toString() : undefined,
+              },
+              retell_llm_dynamic_variables: call.dynamicVariables,
             },
-            retell_llm_dynamic_variables: call.dynamicVariables,
-          },
-        );
+          );
 
-        await this.campaignCallModel.findByIdAndUpdate(call._id, {
-          status: 'working',
-          callId: retellResponse.call_id,
-          processedAt: new Date(),
-        });
+          await this.campaignCallModel.findByIdAndUpdate(call._id, {
+            status: 'working',
+            callId: retellResponse.call_id,
+            processedAt: new Date(),
+          });
 
-        results.push({
-          campaignCallId: call._id,
-          retellCallId: retellResponse.call_id,
-          status: 'success',
-          toNumber: call.toNumber,
-        });
+          results.push({
+            campaignCallId: call._id,
+            retellCallId: retellResponse.call_id,
+            status: 'success',
+            toNumber: call.toNumber,
+          });
 
-        processed++;
-      } catch (error: any) {
-        await this.campaignCallModel.findByIdAndUpdate(call._id, {
-          status: 'failed',
-        });
-        console.log('Error processing call:', error);
+          processed++;
+        } catch (error: any) {
+          await this.campaignCallModel.findByIdAndUpdate(call._id, {
+            status: 'failed',
+          });
+          console.log('Error processing call:', error);
 
-        results.push({
-          campaignCallId: call._id,
-          status: 'error',
-          error: error.message,
-          toNumber: call.toNumber,
-        });
+          results.push({
+            campaignCallId: call._id,
+            status: 'error',
+            error: error.message,
+            toNumber: call.toNumber,
+          });
 
-        errors++;
+          errors++;
+        }
+      }
+
+      if (i + batchSize < pendingCalls.length) {
+        await this.sleep(batchDelayMs);
       }
     }
 

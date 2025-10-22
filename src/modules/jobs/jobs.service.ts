@@ -11,6 +11,8 @@ export class JobsService {
   private readonly logger = new Logger(JobsService.name);
   // TODO: move to config
   private readonly BILLING_THRESHOLD_USD = 190;
+  private readonly BATCH_SIZE = 10;
+  private readonly BATCH_DELAY_MS = 1000;
 
   constructor(
     private readonly usersService: UsersService,
@@ -78,6 +80,8 @@ export class JobsService {
                   campaignObjectId,
                   user.apiKey,
                   userId,
+                  this.BATCH_SIZE,
+                  this.BATCH_DELAY_MS,
                 );
 
               if (result.processed > 0 || result.errors > 0) {
