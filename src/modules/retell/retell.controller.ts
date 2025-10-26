@@ -10,7 +10,11 @@ import {
   HttpStatus,
   HttpCode,
   Param,
+  UseInterceptors,
+  UploadedFiles,
 } from '@nestjs/common';
+import { AnyFilesInterceptor } from '@nestjs/platform-express';
+import * as FormData from 'form-data';
 import {
   RetellApiService,
   ListCallsRequest,
@@ -20,7 +24,11 @@ import {
   ImportPhoneNumberRequest,
   SetupSmsWebhookRequest,
   CreatePhoneCallRequest,
+  CreateWebCallRequest,
   CreateAgentRequest,
+  SearchCommunityVoiceRequest,
+  AddCommunityVoiceRequest,
+  CreateKnowledgeBaseRequest,
 } from './retell-api.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { Request as ExpressRequest } from 'express';
@@ -50,6 +58,88 @@ export class RetellController {
   @HttpCode(HttpStatus.OK)
   async getKnowledgeBases(@Request() req: RequestWithApiKey) {
     return await this.retellApiService.listKnowledgeBases(req.apiKey);
+  }
+
+  @Post('knowledge-bases')
+  @HttpCode(HttpStatus.CREATED)
+  @UseInterceptors(AnyFilesInterceptor())
+  async createKnowledgeBase(
+    @Request() req: RequestWithApiKey,
+    @Body() body: any,
+    @UploadedFiles() files: Array<Express.Multer.File>,
+  ) {
+    const formData = new FormData();
+
+    formData.append('knowledge_base_name', body.knowledge_base_name);
+
+    if (files && files.length > 0) {
+      files.forEach((file) => {
+        formData.append('knowledge_base_files', file.buffer, file.originalname);
+      });
+    }
+
+    formData.append('knowledge_base_urls', body.knowledge_base_urls || '[]');
+    formData.append('knowledge_base_texts', body.knowledge_base_texts || '[]');
+    formData.append('enable_auto_refresh', body.enable_auto_refresh || 'false');
+    formData.append('auto_crawling_paths', body.auto_crawling_paths || '[]');
+
+    return await this.retellApiService.createKnowledgeBase(
+      req.apiKey,
+      formData,
+    );
+  }
+
+  @Delete('knowledge-bases/:knowledgeBaseId')
+  @HttpCode(HttpStatus.OK)
+  async deleteKnowledgeBase(
+    @Request() req: RequestWithApiKey,
+    @Param('knowledgeBaseId') knowledgeBaseId: string,
+  ) {
+    return await this.retellApiService.deleteKnowledgeBase(
+      req.apiKey,
+      knowledgeBaseId,
+    );
+  }
+
+  @Post('knowledge-bases/:knowledgeBaseId/sources')
+  @HttpCode(HttpStatus.CREATED)
+  @UseInterceptors(AnyFilesInterceptor())
+  async addKnowledgeBaseSources(
+    @Request() req: RequestWithApiKey,
+    @Param('knowledgeBaseId') knowledgeBaseId: string,
+    @Body() body: any,
+    @UploadedFiles() files: Array<Express.Multer.File>,
+  ) {
+    const formData = new FormData();
+
+    if (files && files.length > 0) {
+      files.forEach((file) => {
+        formData.append('knowledge_base_files', file.buffer, file.originalname);
+      });
+    }
+
+    formData.append('knowledge_base_urls', body.knowledge_base_urls || '[]');
+    formData.append('knowledge_base_texts', body.knowledge_base_texts || '[]');
+
+    return await this.retellApiService.addKnowledgeBaseSources(
+      req.apiKey,
+      knowledgeBaseId,
+      formData,
+    );
+  }
+
+  @Delete('knowledge-bases/:knowledgeBaseId/sources/:sourceId')
+  @HttpCode(HttpStatus.OK)
+  async deleteKnowledgeBaseSource(
+    @Request() req: RequestWithApiKey,
+    @Param('knowledgeBaseId') knowledgeBaseId: string,
+    @Param('sourceId') sourceId: string,
+  ) {
+    return await this.retellApiService.deleteKnowledgeBaseSource(
+      req.apiKey,
+      knowledgeBaseId,
+      sourceId,
+    );
   }
 
   @Get('llms')
@@ -105,6 +195,27 @@ export class RetellController {
     return await this.retellApiService.setupSmsWebhook(req.apiKey, setupData);
   }
 
+  @Post('search-community-voice')
+  @HttpCode(HttpStatus.OK)
+  async searchCommunityVoice(
+    @Request() req: RequestWithApiKey,
+    @Body() searchData: SearchCommunityVoiceRequest,
+  ) {
+    return await this.retellApiService.searchCommunityVoice(
+      req.apiKey,
+      searchData,
+    );
+  }
+
+  @Post('add-community-voice')
+  @HttpCode(HttpStatus.CREATED)
+  async addCommunityVoice(
+    @Request() req: RequestWithApiKey,
+    @Body() voiceData: AddCommunityVoiceRequest,
+  ) {
+    return await this.retellApiService.addCommunityVoice(req.apiKey, voiceData);
+  }
+
   @Get('call/:callId')
   @HttpCode(HttpStatus.OK)
   async getCall(@Request() req: any, @Param('callId') callId: string) {
@@ -148,6 +259,24 @@ export class RetellController {
     );
   }
 
+  @Delete('agents/:agentId')
+  @HttpCode(HttpStatus.OK)
+  async deleteAgent(
+    @Request() req: RequestWithApiKey,
+    @Param('agentId') agentId: string,
+  ) {
+    return await this.retellApiService.deleteAgent(req.apiKey, agentId);
+  }
+
+  @Post('agents/:agentId/publish')
+  @HttpCode(HttpStatus.OK)
+  async publishAgent(
+    @Request() req: RequestWithApiKey,
+    @Param('agentId') agentId: string,
+  ) {
+    return await this.retellApiService.publishAgent(req.apiKey, agentId);
+  }
+
   @Get('llm/:llmId')
   @HttpCode(HttpStatus.OK)
   async getRetellLLM(
@@ -184,6 +313,15 @@ export class RetellController {
     @Body() callData: CreatePhoneCallRequest,
   ) {
     return await this.retellApiService.createPhoneCall(req.apiKey, callData);
+  }
+
+  @Post('web-calls/create')
+  @HttpCode(HttpStatus.CREATED)
+  async createWebCall(
+    @Request() req: RequestWithApiKey,
+    @Body() callData: CreateWebCallRequest,
+  ) {
+    return await this.retellApiService.createWebCall(req.apiKey, callData);
   }
 
   @Get('concurrency')

@@ -27,6 +27,27 @@ export interface ListKnowledgeBasesResponse {
   knowledge_bases: KnowledgeBase[];
 }
 
+export interface KnowledgeBaseText {
+  text: string;
+  title: string;
+}
+
+export interface CreateKnowledgeBaseRequest {
+  knowledge_base_name: string;
+  knowledge_base_texts?: KnowledgeBaseText[];
+  knowledge_base_urls?: string[];
+  enable_auto_refresh?: boolean;
+}
+
+export interface CreateKnowledgeBaseResponse {
+  knowledge_base_id: string;
+  knowledge_base_name: string;
+  status: 'in_progress' | 'complete' | 'error';
+  knowledge_base_sources?: any[];
+  enable_auto_refresh?: boolean;
+  last_refreshed_timestamp?: number;
+}
+
 export interface ListRetellLlmsResponse {
   retell_llms: RetellLLM[];
 }
@@ -75,6 +96,26 @@ export interface SetupSmsWebhookResponse {
   message?: string;
 }
 
+export interface SearchCommunityVoiceRequest {
+  search_query: string;
+}
+
+export interface SearchCommunityVoiceResponse {
+  voices: Voice[];
+}
+
+export interface AddCommunityVoiceRequest {
+  provider_voice_id: string;
+  public_user_id: string;
+  voice_name: string;
+}
+
+export interface AddCommunityVoiceResponse {
+  voice_id: string;
+  voice_name: string;
+  provider?: string;
+}
+
 export interface CreatePhoneCallRequest {
   from_number: string;
   to_number: string;
@@ -91,6 +132,20 @@ export interface CreatePhoneCallResponse {
   agent_id?: string;
   from_number?: string;
   to_number?: string;
+}
+
+export interface CreateWebCallRequest {
+  agent_id: string;
+  agent_version?: number;
+  metadata?: Record<string, any>;
+  retell_llm_dynamic_variables?: Record<string, any>;
+}
+
+export interface CreateWebCallResponse {
+  call_id: string;
+  access_token: string;
+  sample_rate?: number;
+  agent_id: string;
 }
 
 export interface GetCallResponse {
@@ -194,6 +249,7 @@ export interface ConcurrencyResponse {
 import { Injectable, HttpException, HttpStatus } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
+import * as FormData from 'form-data';
 
 @Injectable()
 export class RetellApiService {
@@ -254,6 +310,106 @@ export class RetellApiService {
     } catch (error: any) {
       throw new HttpException(
         `Error al obtener bases de conocimiento: ${error.response?.data?.message || error.message}`,
+        error.response?.status || HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
+  async createKnowledgeBase(
+    token: string,
+    formData: FormData,
+  ): Promise<CreateKnowledgeBaseResponse> {
+    try {
+      const response = await firstValueFrom(
+        this.httpService.post(
+          `${this.baseUrl}/create-knowledge-base`,
+          formData,
+          {
+            headers: {
+              ...this.getHeaders(token),
+              ...formData.getHeaders(),
+            },
+          },
+        ),
+      );
+
+      return response.data as CreateKnowledgeBaseResponse;
+    } catch (error: any) {
+      throw new HttpException(
+        `Error al crear base de conocimiento: ${error.response?.data?.message || error.message}`,
+        error.response?.status || HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
+  async deleteKnowledgeBase(
+    token: string,
+    knowledgeBaseId: string,
+  ): Promise<void> {
+    try {
+      await firstValueFrom(
+        this.httpService.delete(
+          `${this.baseUrl}/delete-knowledge-base/${knowledgeBaseId}`,
+          {
+            headers: this.getHeaders(token),
+          },
+        ),
+      );
+    } catch (error: any) {
+      throw new HttpException(
+        `Error al eliminar la base de conocimiento: ${error.response?.data?.message || error.message}`,
+        error.response?.status || HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
+  async addKnowledgeBaseSources(
+    token: string,
+    knowledgeBaseId: string,
+    formData: FormData,
+  ): Promise<CreateKnowledgeBaseResponse> {
+    try {
+      const response = await firstValueFrom(
+        this.httpService.post(
+          `${this.baseUrl}/add-knowledge-base-sources/${knowledgeBaseId}`,
+          formData,
+          {
+            headers: {
+              ...this.getHeaders(token),
+              ...formData.getHeaders(),
+            },
+          },
+        ),
+      );
+
+      return response.data as CreateKnowledgeBaseResponse;
+    } catch (error: any) {
+      throw new HttpException(
+        `Error al agregar fuentes a la base de conocimiento: ${error.response?.data?.message || error.message}`,
+        error.response?.status || HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
+  async deleteKnowledgeBaseSource(
+    token: string,
+    knowledgeBaseId: string,
+    sourceId: string,
+  ): Promise<CreateKnowledgeBaseResponse> {
+    try {
+      const response = await firstValueFrom(
+        this.httpService.delete(
+          `${this.baseUrl}/delete-knowledge-base-source/${knowledgeBaseId}/source/${sourceId}`,
+          {
+            headers: this.getHeaders(token),
+          },
+        ),
+      );
+
+      return response.data as CreateKnowledgeBaseResponse;
+    } catch (error: any) {
+      throw new HttpException(
+        `Error al eliminar fuente de la base de conocimiento: ${error.response?.data?.message || error.message}`,
         error.response?.status || HttpStatus.BAD_REQUEST,
       );
     }
@@ -368,6 +524,54 @@ export class RetellApiService {
     }
   }
 
+  async searchCommunityVoice(
+    token: string,
+    searchData: SearchCommunityVoiceRequest,
+  ): Promise<SearchCommunityVoiceResponse> {
+    try {
+      const response = await firstValueFrom(
+        this.httpService.post(
+          `${this.baseUrl}/search-community-voice`,
+          searchData,
+          {
+            headers: this.getHeaders(token),
+          },
+        ),
+      );
+
+      return response.data as SearchCommunityVoiceResponse;
+    } catch (error: any) {
+      throw new HttpException(
+        `Error al buscar voces de la comunidad: ${error.response?.data?.message || error.message}`,
+        error.response?.status || HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
+  async addCommunityVoice(
+    token: string,
+    voiceData: AddCommunityVoiceRequest,
+  ): Promise<AddCommunityVoiceResponse> {
+    try {
+      const response = await firstValueFrom(
+        this.httpService.post(
+          `${this.baseUrl}/add-community-voice`,
+          voiceData,
+          {
+            headers: this.getHeaders(token),
+          },
+        ),
+      );
+
+      return response.data as AddCommunityVoiceResponse;
+    } catch (error: any) {
+      throw new HttpException(
+        `Error al agregar voz de la comunidad: ${error.response?.data?.message || error.message}`,
+        error.response?.status || HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
   async createPhoneCall(
     token: string,
     callData: CreatePhoneCallRequest,
@@ -387,6 +591,26 @@ export class RetellApiService {
     } catch (error: any) {
       throw new HttpException(
         `Error al crear llamada telefónica: ${error.response?.data?.message || error.message}`,
+        error.response?.status || HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
+  async createWebCall(
+    token: string,
+    callData: CreateWebCallRequest,
+  ): Promise<CreateWebCallResponse> {
+    try {
+      const response = await firstValueFrom(
+        this.httpService.post(`${this.baseUrl}/v2/create-web-call`, callData, {
+          headers: this.getHeaders(token),
+        }),
+      );
+
+      return response.data as CreateWebCallResponse;
+    } catch (error: any) {
+      throw new HttpException(
+        `Error al crear llamada web: ${error.response?.data?.message || error.message}`,
         error.response?.status || HttpStatus.BAD_REQUEST,
       );
     }
@@ -484,6 +708,50 @@ export class RetellApiService {
     } catch (error: any) {
       throw new HttpException(
         `Error al actualizar el agente: ${error.response?.data?.message || error.message}`,
+        error.response?.status || HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
+  async deleteAgent(
+    token: string,
+    agentId: string,
+  ): Promise<{ success: boolean; message?: string }> {
+    try {
+      const response = await firstValueFrom(
+        this.httpService.delete(`${this.baseUrl}/delete-agent/${agentId}`, {
+          headers: this.getHeaders(token),
+        }),
+      );
+
+      return response.data;
+    } catch (error: any) {
+      throw new HttpException(
+        `Error al eliminar el agente: ${error.response?.data?.message || error.message}`,
+        error.response?.status || HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
+  async publishAgent(
+    token: string,
+    agentId: string,
+  ): Promise<{ success: boolean; message?: string }> {
+    try {
+      const response = await firstValueFrom(
+        this.httpService.post(
+          `${this.baseUrl}/publish-agent/${agentId}`,
+          {},
+          {
+            headers: this.getHeaders(token),
+          },
+        ),
+      );
+
+      return response.data;
+    } catch (error: any) {
+      throw new HttpException(
+        `Error al publicar el agente: ${error.response?.data?.message || error.message}`,
         error.response?.status || HttpStatus.BAD_REQUEST,
       );
     }
