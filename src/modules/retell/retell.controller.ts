@@ -29,6 +29,7 @@ import {
   SearchCommunityVoiceRequest,
   AddCommunityVoiceRequest,
   CreateKnowledgeBaseRequest,
+  CreateRetellLLMRequest,
 } from './retell-api.service';
 import { AuthGuard } from '../auth/auth.guard';
 import { Request as ExpressRequest } from 'express';
@@ -284,6 +285,15 @@ export class RetellController {
     @Param('llmId') llmId: string,
   ) {
     return await this.retellApiService.getRetellLLM(req.apiKey, llmId);
+  }
+
+  @Post('llm')
+  @HttpCode(HttpStatus.CREATED)
+  async createRetellLLM(
+    @Request() req: RequestWithApiKey,
+    @Body() llmData: CreateRetellLLMRequest,
+  ) {
+    return await this.retellApiService.createRetellLLM(req.apiKey, llmData);
   }
 
   @Patch('llm/:llmId')

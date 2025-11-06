@@ -203,6 +203,15 @@ export interface RetellLLM {
   updated_at?: string;
 }
 
+export interface CreateRetellLLMRequest {
+  begin_message?: string;
+  general_prompt?: string;
+  general_tools?: any[];
+  model?: string;
+  states?: any[];
+  starting_state?: string;
+}
+
 export interface AgentsListResponse {
   data: Agent[];
   pagination?: {
@@ -769,6 +778,26 @@ export class RetellApiService {
     } catch (error: any) {
       throw new HttpException(
         `Error al obtener Retell LLM: ${error.response?.data?.message || error.message}`,
+        error.response?.status || HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
+  async createRetellLLM(
+    token: string,
+    llmData: CreateRetellLLMRequest,
+  ): Promise<RetellLLM> {
+    try {
+      const response = await firstValueFrom(
+        this.httpService.post(`${this.baseUrl}/create-retell-llm`, llmData, {
+          headers: this.getHeaders(token),
+        }),
+      );
+
+      return response.data as RetellLLM;
+    } catch (error: any) {
+      throw new HttpException(
+        `Error al crear Retell LLM: ${error.response?.data?.message || error.message}`,
         error.response?.status || HttpStatus.BAD_REQUEST,
       );
     }
