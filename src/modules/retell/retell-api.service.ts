@@ -677,6 +677,23 @@ export class RetellApiService {
     }
   }
 
+  async getAgentVersions(token: string, agentId: string): Promise<Agent[]> {
+    try {
+      const response = await firstValueFrom(
+        this.httpService.get(`${this.baseUrl}/get-agent-versions/${agentId}`, {
+          headers: this.getHeaders(token),
+        }),
+      );
+
+      return response.data as Agent[];
+    } catch (error: any) {
+      throw new HttpException(
+        `Error al obtener las versiones del agente: ${error.response?.data?.message || error.message}`,
+        error.response?.status || HttpStatus.BAD_REQUEST,
+      );
+    }
+  }
+
   async createAgent(
     token: string,
     agentData: CreateAgentRequest,

@@ -247,6 +247,15 @@ export class RetellController {
     return await this.retellApiService.getAgent(req.apiKey, agentId);
   }
 
+  @Get('agents/:agentId/versions')
+  @HttpCode(HttpStatus.OK)
+  async getAgentVersions(
+    @Request() req: RequestWithApiKey,
+    @Param('agentId') agentId: string,
+  ) {
+    return await this.retellApiService.getAgentVersions(req.apiKey, agentId);
+  }
+
   @Post('agents')
   @HttpCode(HttpStatus.CREATED)
   async createAgent(
@@ -397,6 +406,58 @@ export class RetellController {
 
     return {
       webhook_url: config?.value?.webhookUrl || null,
+    };
+  }
+
+  @Post('agents/:agentId/flow-state')
+  @HttpCode(HttpStatus.OK)
+  async setAgentFlowState(
+    @Request() req: RequestWithApiKey,
+    @Param('agentId') agentId: string,
+    @Body() body: { nodes?: any[]; edges?: any[]; viewport?: any } | null,
+  ) {
+    const userId = req.user.sub;
+    const configKey = `agent_flow_state_${agentId}`;
+
+    if (body === null) {
+      await this.configService.deleteConfig(userId, configKey);
+      return { message: 'Flow state removed successfully' };
+    }
+
+    await this.configService.setConfig(userId, configKey, 'agent_flow_state', {
+      nodes: body.nodes || [],
+      edges: body.edges || [],
+      viewport: body.viewport || { x: 0, y: 0, zoom: 1 },
+    });
+
+    return {
+      message: 'Flow state saved successfully',
+    };
+  }
+
+  @Get('agents/:agentId/flow-state')
+  @HttpCode(HttpStatus.OK)
+  async getAgentFlowState(
+    @Request() req: RequestWithApiKey,
+    @Param('agentId') agentId: string,
+  ) {
+    const userId = req.user.sub;
+    const configKey = `agent_flow_state_${agentId}`;
+
+    const config = await this.configService.getConfig(userId, configKey);
+
+    if (!config || !config.value) {
+      return {
+        nodes: [],
+        edges: [],
+        viewport: { x: 0, y: 0, zoom: 1 },
+      };
+    }
+
+    return {
+      nodes: config.value.nodes || [],
+      edges: config.value.edges || [],
+      viewport: config.value.viewport || { x: 0, y: 0, zoom: 1 },
     };
   }
 }
