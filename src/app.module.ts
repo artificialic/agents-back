@@ -16,6 +16,7 @@ import { TransactionHistoryModule } from './modules/transaction-history/transact
 import { RetellModule } from './modules/retell/retell.module';
 import { TemplatesModule } from './modules/admin/templates/templates.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
+import { ConfigModule as AppConfigModule } from './modules/config/config.module';
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { DashboardModule } from './modules/dashboard/dashboard.module';
     RetellModule,
     TemplatesModule,
     DashboardModule,
+    AppConfigModule,
   ],
   controllers: [AppController],
   providers: [AppService],

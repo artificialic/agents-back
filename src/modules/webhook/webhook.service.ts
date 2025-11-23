@@ -1,8 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { HttpService } from '@nestjs/axios';
+import { firstValueFrom } from 'rxjs';
 import * as mongoose from 'mongoose';
 import { UsersService } from '../users/users.service';
 import { BalanceService } from '../payments/balance.service';
 import { CampaignCallsService } from '../campaign-calls/campaign-calls.service';
+import { CampaignsService } from '../campaigns/campaigns.service';
+import { ConfigService } from '../config/config.service';
 
 export interface CallMetadata {
   campaignId: string;
@@ -40,6 +44,9 @@ export class WebhookService {
     private readonly usersService: UsersService,
     private readonly balanceService: BalanceService,
     private readonly campaignCallsService: CampaignCallsService,
+    private readonly campaignsService: CampaignsService,
+    private readonly configService: ConfigService,
+    private readonly httpService: HttpService,
   ) {}
 
   async handleWebhookEvent(
@@ -48,6 +55,8 @@ export class WebhookService {
   ): Promise<void> {
     const { event, call } = webhookData;
     this.logger.log(`Url: ${url}`);
+
+    await this.forwardToCustomWebhook(webhookData);
 
     switch (event) {
       case 'call_started':
@@ -68,6 +77,76 @@ export class WebhookService {
       default:
         this.logger.warn(`Received an unknown event: ${event}`);
     }
+  }
+
+  private async forwardToCustomWebhook(
+    webhookData: WebhookEvent,
+  ): Promise<void> {
+    try {
+      const { call } = webhookData;
+      const metadata = call.metadata;
+
+      if (!metadata?.userId || !metadata?.campaignId) {
+        this.logger.debug(
+          'No metadata available for custom webhook forwarding',
+        );
+        return;
+      }
+
+      const campaign = await this.campaignsService.findById(
+        new mongoose.Types.ObjectId(metadata.campaignId),
+      );
+
+      if (!campaign || !campaign.agentId) {
+        this.logger.debug('Campaign or agentId not found for webhook');
+        return;
+      }
+
+      const agentId = campaign.agentId;
+      const configKey = `agent_webhook_${agentId}`;
+
+      const config = await this.configService.getConfig(
+        metadata.userId,
+        configKey,
+      );
+
+      if (!config || !config.value?.webhookUrl) {
+        this.logger.debug(`No custom webhook configured for agent ${agentId}`);
+        return;
+      }
+
+      const webhookUrl = config.value.webhookUrl;
+
+      this.forwardWebhookAsync(webhookUrl, webhookData, call.call_id);
+    } catch (error) {
+      this.logger.error(
+        `Error checking custom webhook: ${error.message}`,
+        error,
+      );
+    }
+  }
+
+  private forwardWebhookAsync(
+    url: string,
+    payload: WebhookEvent,
+    callId: string,
+  ): void {
+    firstValueFrom(
+      this.httpService.post(url, payload, {
+        timeout: 5000,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      }),
+    )
+      .then(() => {
+        this.logger.log(`Successfully forwarded webhook for call ${callId} to ${url}`);
+      })
+      .catch((error) => {
+        this.logger.error(
+          `Failed to forward webhook for call ${callId} to ${url}: ${error.message}`,
+        );
+      });
   }
 
   private async handleCallStarted(call: WebhookCall): Promise<void> {

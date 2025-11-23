@@ -32,16 +32,26 @@ import {
   CreateRetellLLMRequest,
 } from './retell-api.service';
 import { AuthGuard } from '../auth/auth.guard';
+import { ConfigService } from '../config/config.service';
 import { Request as ExpressRequest } from 'express';
+import * as mongoose from 'mongoose';
 
 interface RequestWithApiKey extends ExpressRequest {
   apiKey?: string;
+  user?: {
+    sub: string;
+    email: string;
+    apiKey?: string;
+  };
 }
 
 @Controller('retell')
 @UseGuards(AuthGuard)
 export class RetellController {
-  constructor(private readonly retellApiService: RetellApiService) {}
+  constructor(
+    private readonly retellApiService: RetellApiService,
+    private readonly configService: ConfigService,
+  ) {}
 
   @Get('phone-numbers')
   @HttpCode(HttpStatus.OK)
@@ -338,5 +348,55 @@ export class RetellController {
   @HttpCode(HttpStatus.OK)
   async getConcurrency(@Request() req: any) {
     return await this.retellApiService.getConcurrency(req?.apiKey);
+  }
+
+  @Post('agents/:agentId/webhook')
+  @HttpCode(HttpStatus.OK)
+  async setAgentWebhook(
+    @Request() req: RequestWithApiKey,
+    @Param('agentId') agentId: string,
+    @Body() body: { webhook_url: string | null },
+  ) {
+    const userId = req.user.sub;
+    const configKey = `agent_webhook_${agentId}`;
+
+    if (body.webhook_url === null) {
+      await this.configService.deleteConfig(userId, configKey);
+      return { message: 'Webhook removed successfully' };
+    }
+
+    try {
+      new URL(body.webhook_url);
+    } catch (error) {
+      return {
+        success: false,
+        message: 'Invalid webhook URL format',
+      };
+    }
+
+    await this.configService.setConfig(userId, configKey, 'agent_webhook', {
+      webhookUrl: body.webhook_url,
+    });
+
+    return {
+      message: 'Webhook configured successfully',
+      webhook_url: body.webhook_url,
+    };
+  }
+
+  @Get('agents/:agentId/webhook')
+  @HttpCode(HttpStatus.OK)
+  async getAgentWebhook(
+    @Request() req: RequestWithApiKey,
+    @Param('agentId') agentId: string,
+  ) {
+    const userId = req.user.sub;
+    const configKey = `agent_webhook_${agentId}`;
+
+    const config = await this.configService.getConfig(userId, configKey);
+
+    return {
+      webhook_url: config?.value?.webhookUrl || null,
+    };
   }
 }
