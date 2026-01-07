@@ -15,6 +15,41 @@ export class AuthService {
     private jwtService: JwtService,
   ) {}
 
+  async register(
+    firstName: string,
+    email: string,
+    password: string,
+  ): Promise<{
+    data: { _id: string; email: string; role: string; firstName: string };
+    accessToken: string;
+  }> {
+    const saltOrRounds = 10;
+    const hashedPassword = await bcrypt.hash(password, saltOrRounds);
+
+    const newUser = await this.usersService.createClient({
+      firstName,
+      email,
+      password: hashedPassword,
+    });
+
+    const payload = {
+      sub: newUser._id,
+      email: newUser.email,
+      role: newUser.role,
+      apiKey: newUser.apiKey,
+    };
+
+    return {
+      data: {
+        _id: newUser._id,
+        email: newUser.email,
+        role: newUser.role,
+        firstName: newUser.firstName,
+      },
+      accessToken: await this.jwtService.signAsync(payload),
+    };
+  }
+
   async signIn(
     email: string,
     pass: string,
@@ -33,7 +68,12 @@ export class AuthService {
       throw new UnauthorizedException('Datos incorrectos');
     }
 
-    const payload = { sub: user._id, email: user.email, apiKey: user.apiKey };
+    const payload = {
+      sub: user._id,
+      email: user.email,
+      role: user.role,
+      apiKey: user.apiKey,
+    };
     return {
       data: {
         _id: user._id,

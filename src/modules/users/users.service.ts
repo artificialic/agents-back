@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 
@@ -8,27 +8,18 @@ import { User } from './user.model';
 export class UsersService {
   constructor(@InjectModel('User') private readonly userModel: Model<User>) {}
 
-  async addOne(user: Partial<User>) {
-    const newUser = new this.userModel({
-      email: user.email,
-      password: user.password,
-    });
-
-    return await newUser.save();
-  }
-
   async createClient(clientData: {
     firstName: string;
     email: string;
     password: string;
-    workspaceId: string;
+    workspaceId?: string;
     apiKey?: string;
   }): Promise<User> {
     const existingUser = await this.userModel
       .findOne({ email: clientData.email })
       .exec();
     if (existingUser) {
-      throw new Error('Email already exists');
+      throw new ConflictException('El email ya está registrado');
     }
 
     const newClient = new this.userModel({
@@ -41,18 +32,12 @@ export class UsersService {
   }
 
   findOne(email: string): Promise<User | undefined> {
-    return this.userModel
-      .findOne({
-        $or: [{ email }],
-      })
-      .exec();
+    return this.userModel.findOne({ email }).exec();
   }
 
   findOneWithoutPassword(email: string): Promise<User | undefined> {
     return this.userModel
-      .findOne({
-        $or: [{ email }],
-      })
+      .findOne({ email })
       .select('-password')
       .lean()
       .exec();

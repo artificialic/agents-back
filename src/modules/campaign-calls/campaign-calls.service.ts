@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import * as mongoose from 'mongoose';
@@ -109,7 +109,7 @@ export class CampaignCallsService {
   ): Promise<{ processed: number; errors: number; results: any[] }> {
     const campaign = await this.campaignsService.findById(campaignId);
     if (!campaign) {
-      throw new Error('Campaign not found');
+      throw new NotFoundException('Campaña no encontrada');
     }
 
     const pendingCalls = await this.campaignCallModel

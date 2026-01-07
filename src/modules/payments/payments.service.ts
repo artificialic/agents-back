@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 
@@ -204,17 +204,17 @@ export class PaymentsService {
     const privateKey = process.env.WOMPI_PRIVATE_KEY;
 
     if (!baseUrl) {
-      throw new Error(
+      throw new InternalServerErrorException(
         'WOMPI_URL no está configurado en las variables de entorno',
       );
     }
     if (!publicKey) {
-      throw new Error(
+      throw new InternalServerErrorException(
         'WOMPI_PUBLIC_KEY no está configurado en las variables de entorno',
       );
     }
     if (!privateKey) {
-      throw new Error(
+      throw new InternalServerErrorException(
         'WOMPI_PRIVATE_KEY no está configurado en las variables de entorno',
       );
     }

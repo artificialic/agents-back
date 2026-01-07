@@ -1,61 +1,51 @@
-import { Controller, Post, Body, Get, Put, Param } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  Get,
+  Put,
+  Param,
+  UseGuards,
+  NotFoundException,
+} from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 
 import { UsersService } from './users.service';
+import { CreateUserDto } from './dto/create-user.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
+import { AuthGuard } from '../auth/auth.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
 
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
-  @Post()
-  async addOne(
-    @Body('email') userEmail: string,
-    @Body('password') userPassword: string,
-  ) {
-    const saltOrRounds = 10;
-    const hash = await bcrypt.hash(userPassword, saltOrRounds);
-
-    const generatedId = await this.usersService.addOne({
-      email: userEmail,
-      password: hash,
-    });
-    return { id: generatedId };
-  }
-
   @Get('clients')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('admin')
   async getClients() {
     return await this.usersService.findClients();
   }
 
   @Put('clients/:id')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('admin')
   async updateClient(
     @Param('id') id: string,
-    @Body()
-    updateData: {
-      firstName?: string;
-      email?: string;
-      workspaceId?: string;
-      apiKey?: string;
-    },
+    @Body() updateData: UpdateUserDto,
   ) {
     const updatedClient = await this.usersService.updateClient(id, updateData);
     if (!updatedClient) {
-      throw new Error('Client not found or not authorized');
+      throw new NotFoundException('Cliente no encontrado');
     }
     return updatedClient;
   }
 
   @Post('clients')
-  async createClient(
-    @Body()
-    clientData: {
-      firstName: string;
-      email: string;
-      password: string;
-      workspaceId: string;
-      apiKey?: string;
-    },
-  ) {
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('admin')
+  async createClient(@Body() clientData: CreateUserDto) {
     const saltOrRounds = 10;
     const hashedPassword = await bcrypt.hash(clientData.password, saltOrRounds);
 
