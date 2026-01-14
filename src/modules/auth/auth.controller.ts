@@ -26,6 +26,7 @@ export class AuthController {
       registerDto.firstName,
       registerDto.email,
       registerDto.password,
+      registerDto.phone,
     );
   }
 

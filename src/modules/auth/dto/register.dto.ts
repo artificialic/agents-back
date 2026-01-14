@@ -1,6 +1,7 @@
 import {
   IsEmail,
   IsNotEmpty,
+  IsOptional,
   IsString,
   Matches,
   MinLength,
@@ -24,4 +25,8 @@ export class RegisterDto {
       'La contraseña debe contener al menos una mayúscula, una minúscula y un número',
   })
   password: string;
+
+  @IsOptional()
+  @IsString({ message: 'El teléfono debe ser un texto' })
+  phone?: string;
 }

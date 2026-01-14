@@ -6,6 +6,7 @@ export const userSchema = new mongoose.Schema(
     email: { type: String, required: true, unique: true },
     password: { type: String, required: true },
     workspaceId: { type: String, required: false },
+    phone: { type: String, required: false },
     role: {
       type: String,
       enum: ['user', 'admin'],
@@ -73,6 +74,7 @@ export interface User extends mongoose.Document {
   email: string;
   password: string;
   workspaceId?: string;
+  phone?: string;
   role: 'user' | 'admin';
   apiKey?: string;
   balance: number;

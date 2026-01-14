@@ -19,6 +19,7 @@ export class AuthService {
     firstName: string,
     email: string,
     password: string,
+    phone?: string,
   ): Promise<{
     data: { _id: string; email: string; role: string; firstName: string };
     accessToken: string;
@@ -30,6 +31,7 @@ export class AuthService {
       firstName,
       email,
       password: hashedPassword,
+      phone,
     });
 
     const payload = {

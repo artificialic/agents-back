@@ -13,6 +13,7 @@ export class UsersService {
     email: string;
     password: string;
     workspaceId?: string;
+    phone?: string;
     apiKey?: string;
   }): Promise<User> {
     const existingUser = await this.userModel
