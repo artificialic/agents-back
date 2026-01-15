@@ -350,7 +350,18 @@ export class RetellController {
     @Request() req: RequestWithApiKey,
     @Body() callData: CreateWebCallRequest,
   ) {
-    return await this.retellApiService.createWebCall(req.apiKey, callData);
+    const userId = req.user?.sub;
+    const enrichedCallData = {
+      ...callData,
+      metadata: {
+        ...callData.metadata,
+        userId: userId || '',
+      },
+    };
+    return await this.retellApiService.createWebCall(
+      req.apiKey,
+      enrichedCallData,
+    );
   }
 
   @Get('concurrency')

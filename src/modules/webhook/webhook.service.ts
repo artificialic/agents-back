@@ -157,14 +157,13 @@ export class WebhookService {
     try {
       const { metadata, call_cost } = call;
 
-      if (!metadata?.callId || !metadata?.userId) {
+      if (!metadata?.userId) {
         this.logger.warn(
-          `Missing callId or userId in metadata for call ${call.call_id}`,
+          `Missing userId in metadata for call ${call.call_id}`,
         );
         return;
       }
 
-      const campaignCallId = new mongoose.Types.ObjectId(metadata.callId);
       const userId = metadata.userId;
       const costInUSD = (call_cost?.combined_cost || 0) / 100;
 
@@ -189,24 +188,31 @@ export class WebhookService {
         await this.usersService.updateClient(userId, { balance: newBalance });
       }
 
-      const callStatus = call.call_status;
-      const updatedCall = await this.campaignCallsService.updateCallDetails(
-        campaignCallId,
-        {
-          cost: finalCost,
-          callStatus,
-          retellWebhookData: call,
-        },
+      this.logger.log(
+        `Deducted $${finalCost} USD from user ${userId} for call ${call.call_id}`,
       );
 
-      if (updatedCall) {
-        this.logger.log(
-          `Updated campaign call ${metadata.callId}: ${callStatus}, $${finalCost} USD`,
+      if (metadata.callId) {
+        const campaignCallId = new mongoose.Types.ObjectId(metadata.callId);
+        const callStatus = call.call_status;
+        const updatedCall = await this.campaignCallsService.updateCallDetails(
+          campaignCallId,
+          {
+            cost: finalCost,
+            callStatus,
+            retellWebhookData: call,
+          },
         );
-      } else {
-        this.logger.warn(
-          `Campaign call not found for callId: ${metadata.callId}`,
-        );
+
+        if (updatedCall) {
+          this.logger.log(
+            `Updated campaign call ${metadata.callId}: ${callStatus}, $${finalCost} USD`,
+          );
+        } else {
+          this.logger.warn(
+            `Campaign call not found for callId: ${metadata.callId}`,
+          );
+        }
       }
     } catch (error) {
       this.logger.error(
