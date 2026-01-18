@@ -351,6 +351,32 @@ export class RetellController {
     @Body() callData: CreateWebCallRequest,
   ) {
     const userId = req.user?.sub;
+    const webhookBaseUrl = process.env.WEBHOOK_BASE_URL;
+    const ourWebhookUrl = `${webhookBaseUrl}/webhook`;
+
+    if (webhookBaseUrl && callData.agent_id) {
+      const agent = await this.retellApiService.getAgent(
+        req.apiKey,
+        callData.agent_id,
+      );
+
+      if (agent.webhook_url && agent.webhook_url !== ourWebhookUrl) {
+        const configKey = `agent_original_webhook_${callData.agent_id}`;
+        await this.configService.setConfig(
+          userId,
+          configKey,
+          'agent_original_webhook',
+          { webhookUrl: agent.webhook_url },
+        );
+      }
+
+      if (agent.webhook_url !== ourWebhookUrl) {
+        await this.retellApiService.updateAgent(req.apiKey, callData.agent_id, {
+          webhook_url: ourWebhookUrl,
+        });
+      }
+    }
+
     const enrichedCallData = {
       ...callData,
       metadata: {

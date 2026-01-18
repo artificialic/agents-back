@@ -5,7 +5,6 @@ import * as mongoose from 'mongoose';
 import { UsersService } from '../users/users.service';
 import { BalanceService } from '../payments/balance.service';
 import { CampaignCallsService } from '../campaign-calls/campaign-calls.service';
-import { CampaignsService } from '../campaigns/campaigns.service';
 import { ConfigService } from '../config/config.service';
 
 export interface CallMetadata {
@@ -24,6 +23,7 @@ export interface CallAnalysis {
 
 export interface WebhookCall {
   call_id: string;
+  agent_id?: string;
   metadata?: CallMetadata;
   call_cost?: CallCost;
   call_analysis?: CallAnalysis;
@@ -44,7 +44,6 @@ export class WebhookService {
     private readonly usersService: UsersService,
     private readonly balanceService: BalanceService,
     private readonly campaignCallsService: CampaignCallsService,
-    private readonly campaignsService: CampaignsService,
     private readonly configService: ConfigService,
     private readonly httpService: HttpService,
   ) {}
@@ -85,39 +84,48 @@ export class WebhookService {
     try {
       const { call } = webhookData;
       const metadata = call.metadata;
+      const agentId = call.agent_id;
 
-      if (!metadata?.userId || !metadata?.campaignId) {
-        this.logger.debug(
-          'No metadata available for custom webhook forwarding',
-        );
+      if (!metadata?.userId) {
+        this.logger.debug('No userId in metadata for custom webhook forwarding');
         return;
       }
 
-      const campaign = await this.campaignsService.findById(
-        new mongoose.Types.ObjectId(metadata.campaignId),
-      );
-
-      if (!campaign || !campaign.agentId) {
-        this.logger.debug('Campaign or agentId not found for webhook');
+      if (!agentId) {
+        this.logger.debug('No agent_id in call for custom webhook forwarding');
         return;
       }
 
-      const agentId = campaign.agentId;
-      const configKey = `agent_webhook_${agentId}`;
-
-      const config = await this.configService.getConfig(
+      const originalWebhookKey = `agent_original_webhook_${agentId}`;
+      const originalConfig = await this.configService.getConfig(
         metadata.userId,
-        configKey,
+        originalWebhookKey,
       );
 
-      if (!config || !config.value?.webhookUrl) {
-        this.logger.debug(`No custom webhook configured for agent ${agentId}`);
-        return;
+      if (originalConfig?.value?.webhookUrl) {
+        this.forwardWebhookAsync(
+          originalConfig.value.webhookUrl,
+          webhookData,
+          call.call_id,
+        );
       }
 
-      const webhookUrl = config.value.webhookUrl;
+      const customWebhookKey = `agent_webhook_${agentId}`;
+      const customConfig = await this.configService.getConfig(
+        metadata.userId,
+        customWebhookKey,
+      );
 
-      this.forwardWebhookAsync(webhookUrl, webhookData, call.call_id);
+      if (
+        customConfig?.value?.webhookUrl &&
+        customConfig.value.webhookUrl !== originalConfig?.value?.webhookUrl
+      ) {
+        this.forwardWebhookAsync(
+          customConfig.value.webhookUrl,
+          webhookData,
+          call.call_id,
+        );
+      }
     } catch (error) {
       this.logger.error(
         `Error checking custom webhook: ${error.message}`,
